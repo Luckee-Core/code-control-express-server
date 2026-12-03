@@ -5,7 +5,7 @@ import { sendProposalError } from './send-proposal-error';
 
 /**
  * Handles POST /api/data/data-model-proposals/import { software_system_id }.
- * Responds 201 with the approved imported version, its recorded deliveries and skipped migrations.
+ * Responds 201 with the approved imported version, its recorded deliveries and the repo read.
  */
 export const postImportDataModelProposalHandler = async (req: Request, res: Response): Promise<void> => {
   const client = requireDataClient(res);

@@ -71,4 +71,3 @@ export * from './system-build-run';
 export * from './system-build-run-step';
 export * from './system-build-run-event';
 export * from './software-system-open';
-export type * from './schema-introspection';

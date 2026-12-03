@@ -4,12 +4,10 @@ import {
   supersedeApprovedDataModelProposals,
   updateDataModelProposal,
 } from '../../data/data-model-proposals';
-import { introspectMigrationsSchema } from '../../data/schema-introspection';
 import { getSoftwareSystemReposBySoftwareSystemId } from '../../data/software-system-repos';
 import { getSoftwareSystemById } from '../../data/software-systems';
 import type { DataModelDelivery, DataModelDeliveryKind } from '../../model/data-model-delivery';
 import type { DataModelProposal } from '../../model/data-model-proposal';
-import type { SkippedMigration } from '../../model/schema-introspection';
 import type { SoftwareSystemRepo } from '../../model/software-system-repo';
 import type { CanonicalDataClient } from '../canonical-data-client';
 import type { CodegenRole } from '../codegen';
@@ -18,9 +16,9 @@ import { readRepoHead, type RepoHead } from '../data-model-deliveries/read-repo-
 import { resolveRoleRepo } from '../data-model-deliveries/resolve-role-repos';
 import { lintProposal } from './lint-proposal';
 import { loadDataModelConventions } from './load-data-model-conventions';
-import { mapIntrospectionToProposal } from './map-introspection-to-proposal';
+import { mapModelFilesToProposal } from './map-model-files-to-proposal';
 import { ProposalRequestError } from './proposal-request-error';
-import { readStorageSchemaSources } from './read-storage-schema-sources';
+import { readModelFiles } from './read-model-files';
 import { withoutSnapshot } from './settle-stale-proposal';
 
 /**
@@ -36,13 +34,14 @@ const IMPORTED_KINDS: Array<{ kind: DataModelDeliveryKind; roles: CodegenRole[] 
 export type ImportDataModelProposalResult = {
   proposal: DataModelProposal;
   deliveries: DataModelDelivery[];
-  skipped_migrations: SkippedMigration[];
+  /** Repo the model files were read from (owner/repo). */
+  source_repo: string;
 };
 
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /**
- * Reads the software system's current data model from its storage repo's migrations and stores it as
+ * Reads the software system's current data model from its repos' src/model files and stores it as
  * an approved version (origin import), with model/crud deliveries recorded as merged without PRs, so
  * Dispatcher, Build all and the page tabs can run. Writes nothing to any repo.
  */
@@ -55,38 +54,23 @@ export const processImportDataModelProposal = async (
     throw new ProposalRequestError(404, 'Software system not found');
   }
   const repos = await getSoftwareSystemReposBySoftwareSystemId(client, system.id);
-  const storageRepo = resolveRoleRepo(repos, 'storage');
-  if (!storageRepo) {
-    throw new ProposalRequestError(400, 'This software system has no storage repo to import from. Link one (role storage) first.');
-  }
 
-  console.log('🚀 [processImportDataModelProposal] Reading migrations', { system: system.name, repo: storageRepo.name });
-  const storageHead = await readRepoHead(storageRepo);
-  const { migrations, entityByTable } = await readStorageSchemaSources(storageHead);
-  const schema = await introspectMigrationsSchema(client, migrations);
-  console.log('📥 [processImportDataModelProposal] Replayed', {
-    tables: schema.tables.length,
-    applied: schema.applied.length,
-    skipped: schema.skipped.length,
-  });
+  console.log('🚀 [processImportDataModelProposal] Reading model files', { system: system.name });
+  const source = await readModelFiles(repos);
+  console.log('📥 [processImportDataModelProposal] Parsed', { repo: source.head.full_name, models: source.models.length });
 
   const conventions = await loadDataModelConventions(client);
-  const sourceLabel = `${storageHead.full_name}@${storageHead.base_branch} (${storageHead.base_sha.slice(0, 7)})`;
-  const { content, notes } = mapIntrospectionToProposal({
-    schema,
-    vocabulary: conventions.vocabulary,
-    sourceLabel,
-    entityByTable,
-  });
+  const sourceLabel = `${source.head.full_name}@${source.head.base_branch} (${source.head.base_sha.slice(0, 7)})`;
+  const { content, notes } = mapModelFilesToProposal({ models: source.models, vocabulary: conventions.vocabulary, sourceLabel });
   if (content.tables.length === 0) {
-    throw new ProposalRequestError(400, `No product tables found in ${storageHead.full_name} migrations (${schema.skipped.length} skipped).`);
+    throw new ProposalRequestError(400, `No product tables found in the model files of ${source.head.full_name}.`);
   }
   const warnings = [...notes, ...lintProposal(content, conventions.rules, conventions.vocabulary)];
 
   const created = await createDataModelProposal(client, {
     software_system_id: system.id,
     origin: 'import',
-    context_text: `Imported from the current schema in ${sourceLabel}.`,
+    context_text: `Imported from the src/model files in ${sourceLabel}.`,
     conventions_hash: conventions.context.hash,
     conventions_snapshot: conventions.context.snapshot as unknown as Record<string, unknown>,
     model: '',
@@ -100,7 +84,7 @@ export const processImportDataModelProposal = async (
   await supersedeApprovedDataModelProposals(client, system.id, approved.id);
 
   const deliveries: DataModelDelivery[] = [];
-  const heads = new Map<string, RepoHead | null>([[storageRepo.id, storageHead]]);
+  const heads = new Map<string, RepoHead | null>(source.heads);
   const headFor = async (repo: SoftwareSystemRepo): Promise<RepoHead | null> => {
     if (!heads.has(repo.id)) {
       heads.set(repo.id, await readRepoHead(repo).catch((error: unknown) => {
@@ -144,5 +128,5 @@ export const processImportDataModelProposal = async (
     warnings: warnings.length,
     deliveries: deliveries.length,
   });
-  return { proposal: withoutSnapshot(approved), deliveries, skipped_migrations: schema.skipped };
+  return { proposal: withoutSnapshot(approved), deliveries, source_repo: source.head.full_name };
 };

@@ -11,10 +11,8 @@ export const invokeCanonicalDataOperation = async <T>(
   client: CanonicalDataClient,
   operation: string,
   args: unknown[] = [],
-  options: { timeoutMs?: number } = {},
 ): Promise<T> =>
   requestWithCanonicalDataClient<T>(client, INVOKE_PATH, {
     method: 'POST',
     body: { operation, args },
-    timeoutMs: options.timeoutMs,
   });

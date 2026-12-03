@@ -3,6 +3,9 @@ export type DataModelDeliveryKind = 'model' | 'crud' | 'layout' | 'list' | 'deta
 
 export type DataModelDeliveryStatus = 'pending' | 'opened' | 'merged' | 'closed' | 'failed';
 
+/** pr = Code Control opened a PR; import = recorded as already in the repo by Import current data model. */
+export type DataModelDeliverySource = 'pr' | 'import';
+
 /** One file written by a delivery. */
 export type DataModelDeliveryFile = {
   path: string;
@@ -25,6 +28,7 @@ export type DataModelDelivery = {
   pr_url: string;
   commit_sha: string;
   status: DataModelDeliveryStatus;
+  delivery_source: DataModelDeliverySource;
   files: DataModelDeliveryFile[];
   error: string | null;
   /** Template repo (owner/repo) and commit whose codegen templates rendered this PR. */
@@ -59,6 +63,7 @@ export type CreateDataModelDeliveryInput = {
 
 export type UpdateDataModelDeliveryInput = {
   branch?: string;
+  delivery_source?: DataModelDeliverySource;
   base_branch?: string;
   pr_number?: number | null;
   pr_url?: string;

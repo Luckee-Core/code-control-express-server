@@ -1,5 +1,8 @@
 export type DataModelProposalStatus = 'running' | 'ready' | 'failed' | 'approved' | 'superseded';
 
+/** ai = generated from context text; import = read from the project's storage migrations. */
+export type DataModelProposalOrigin = 'ai' | 'import';
+
 export type ProposedOnDelete = 'none' | 'cascade' | 'set_null' | 'restrict';
 
 /** One column the AI proposes (standard columns id/created_at/updated_at are never listed). */
@@ -96,6 +99,7 @@ export type DataModelProposal = {
   version: number;
   parent_proposal_id: string | null;
   status: DataModelProposalStatus;
+  origin: DataModelProposalOrigin;
   context_text: string;
   feedback: string;
   proposal: DataModelProposalContent | null;
@@ -115,6 +119,7 @@ export type DataModelProposal = {
 export type CreateDataModelProposalInput = {
   software_system_id: string;
   parent_proposal_id?: string | null;
+  origin?: DataModelProposalOrigin;
   context_text: string;
   feedback?: string;
   conventions_hash?: string;

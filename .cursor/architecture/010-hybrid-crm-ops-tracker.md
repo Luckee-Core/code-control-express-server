@@ -40,3 +40,7 @@ OPS_TRACKER_GATEWAY_PROJECT_ID=my-ops-tracker
 `src/services/ops-tracker-client/` — config, URL builder, gateway fetch, path parser, `requestOpsTracker`, startup `initializeOpsTrackerGatewayClient()` in `index.ts`.
 
 Call sites: `crm-proxy/routes/proxy-get-handler.ts`.
+
+## Same pattern: conventions
+
+Conventions use this two-project-id pattern too (`CONVENTIONS_MANAGER_GATEWAY_PROJECT_ID`, `src/services/conventions-manager-client/`). See [013](013-conventions-owned-by-conventions-manager.md).

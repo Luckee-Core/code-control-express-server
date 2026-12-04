@@ -48,3 +48,7 @@ Storage: `POST /api/storage/seed/export`, `POST /api/storage/seed/import` (`conf
 - Adding CRUD = SQL function in storage `src/data/{table}/` + wrapper in express `src/data/{table}/` with the same name. Deploy storage first; express gets `Unknown operation` otherwise.
 - New tables: migration + seed table list (`seed-table-names.ts`) in storage.
 - Browsers never call storage.
+
+## Exception: conventions
+
+Convention tables in code-control storage are frozen (storage migration 124). With `CONVENTIONS_SOURCE=conventions-manager`, the convention wrappers in express `src/data/` read conventions-manager through the main gateway instead of invoking local storage. See [013](013-conventions-owned-by-conventions-manager.md).

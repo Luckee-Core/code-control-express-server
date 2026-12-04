@@ -20,10 +20,12 @@ import { postCreateConventionHandler } from './routes/post-create-convention-han
 import { postCreateConventionSourceHandler } from './routes/post-create-convention-source-handler';
 import { postPreviewAiContextHandler } from './routes/post-preview-ai-context-handler';
 import { putReplaceConventionRolesHandler } from './routes/put-replace-convention-roles-handler';
+import { rejectConventionWriteHandler } from './routes/reject-convention-write-handler';
 
 /**
  * Creates the conventions router (mounted at /api/data/conventions).
- * Static paths are registered before `/:id`.
+ * Static paths are registered before `/:id`. Write routes pass rejectConventionWriteHandler first:
+ * with CONVENTIONS_SOURCE=conventions-manager they answer 410 (ADR 013).
  */
 export const createConventionsRouter = (): Router => {
   const router = Router();
@@ -38,16 +40,16 @@ export const createConventionsRouter = (): Router => {
   router.get('/snapshots', getConventionSnapshotsHandler);
   router.get('/snapshots/:snapshotId', getConventionSnapshotByIdHandler);
   router.get('/snapshots/:snapshotId/uses', getConventionSnapshotUsesHandler);
-  router.patch('/examples/:exampleId', patchUpdateConventionExampleHandler);
-  router.delete('/examples/:exampleId', deleteConventionExampleHandler);
-  router.delete('/sources/:sourceId', deleteConventionSourceHandler);
-  router.post('/', postCreateConventionHandler);
+  router.patch('/examples/:exampleId', rejectConventionWriteHandler, patchUpdateConventionExampleHandler);
+  router.delete('/examples/:exampleId', rejectConventionWriteHandler, deleteConventionExampleHandler);
+  router.delete('/sources/:sourceId', rejectConventionWriteHandler, deleteConventionSourceHandler);
+  router.post('/', rejectConventionWriteHandler, postCreateConventionHandler);
   router.get('/:id', getConventionDetailHandler);
-  router.patch('/:id', patchUpdateConventionHandler);
-  router.delete('/:id', deleteConventionHandler);
+  router.patch('/:id', rejectConventionWriteHandler, patchUpdateConventionHandler);
+  router.delete('/:id', rejectConventionWriteHandler, deleteConventionHandler);
   router.get('/:id/changes', getConventionChangesHandler);
-  router.put('/:id/roles', putReplaceConventionRolesHandler);
-  router.post('/:id/examples', postCreateConventionExampleHandler);
-  router.post('/:id/sources', postCreateConventionSourceHandler);
+  router.put('/:id/roles', rejectConventionWriteHandler, putReplaceConventionRolesHandler);
+  router.post('/:id/examples', rejectConventionWriteHandler, postCreateConventionExampleHandler);
+  router.post('/:id/sources', rejectConventionWriteHandler, postCreateConventionSourceHandler);
   return router;
 };

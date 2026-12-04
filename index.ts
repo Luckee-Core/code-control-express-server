@@ -15,8 +15,10 @@ setupEarlyMiddleware(app);
 import { initializeManagedCanonicalDataClient } from './src/services/managed';
 import { probeCanonicalData } from './src/services/health/probe-canonical-data';
 import { initializeOpsTrackerGatewayClient } from './src/services/ops-tracker-client';
+import { initializeConventionsManagerClient } from './src/services/conventions-manager-client';
 initializeManagedCanonicalDataClient();
 initializeOpsTrackerGatewayClient();
+initializeConventionsManagerClient();
 void probeCanonicalData();
 
 import { createHealthRouter } from './src/services/health';
@@ -35,7 +37,7 @@ import { createTicketBuildsRouter } from './src/services/ticket-builds';
 import { createTicketBuildReposRouter } from './src/services/ticket-build-repos';
 import { createTicketBuildAiExchangesRouter } from './src/services/ticket-build-ai-exchanges';
 import { createSystemBuildRunsRouter } from './src/services/system-build-runs';
-import { createAgentRunsRouter, startAgentWorker } from './src/services/agent-runs';
+import { createAgentRunsRouter, startAgentWorker, startTemplateSyncPoller } from './src/services/agent-runs';
 app.use('/api/crm', createCrmProxyRouter());
 app.use('/api/data/conventions', createConventionsRouter());
 app.use('/api/data/data-model-proposals', createDataModelProposalsRouter());
@@ -47,6 +49,7 @@ app.use('/api/data/ticket-build-ai-exchanges', createTicketBuildAiExchangesRoute
 app.use('/api/data/system-build-runs', createSystemBuildRunsRouter());
 app.use('/api/data/agent-runs', createAgentRunsRouter());
 startAgentWorker();
+startTemplateSyncPoller();
 app.use('/api/data/software-systems/:id/software-system-setup', createSoftwareSystemSetupRouter());
 app.use('/api/data/software-systems', createSoftwareSystemsRouter());
 app.use('/api/data/software-system-repos', createSoftwareSystemReposRouter());

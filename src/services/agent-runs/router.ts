@@ -10,6 +10,7 @@ export const createAgentRunsRouter = (): Router => {
   router.get('/', handlers.getAgentRunsHandler);
   router.get('/summary', handlers.getAgentRunSummaryHandler);
   router.get('/template-heads', handlers.getTemplateHeadsHandler);
+  router.post('/template-sync', handlers.postTemplateSyncHandler);
   router.get('/:id', handlers.getAgentRunDetailHandler);
   router.patch('/:id', handlers.patchAgentRunDraftHandler);
   router.get('/:id/exchanges/:exchangeId', handlers.getAgentRunExchangeHandler);

@@ -52,7 +52,7 @@ export const rejectTemplateAgentRun = async (
     }
     // Mark each revert as not needed in the repos this run covered, so the sweep doesn't pick it up.
     const repos = [...new Map(propagations.map((row) => [row.template_repo, row.role_key])).entries()];
-    const reverts = await listConventionChanges(client, { source_type: 'template_agent', source_id: run.id, limit: 1000 });
+    const reverts = await listConventionChanges(client, { source_type: 'template_agent', source_id: run.id, status: 'applied', limit: 1000 });
     await insertConventionChangePropagations(
       client,
       reverts.flatMap((row) =>

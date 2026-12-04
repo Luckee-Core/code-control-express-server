@@ -132,7 +132,7 @@ const main = async (): Promise<void> => {
     children.push(spawn('npx', ['ts-node', 'index.ts'], {
       cwd: path.resolve(__dirname, '../..'),
       env: {
-        ...process.env, ...blank, PORT: String(API_PORT), CANONICAL_DATA_ACCESS_MODE: 'direct', CODE_CONTROL_DIRECT_URL: `http://127.0.0.1:${STORAGE_PORT}`, CODE_CONTROL_DIRECT_SECRET: 'e2e',
+        ...process.env, ...blank, PORT: String(API_PORT), CANONICAL_DATA_ACCESS_MODE: 'direct', CONVENTIONS_SOURCE: 'local' /* TODO: conventions-manager variant (ADR 013) */, CODE_CONTROL_DIRECT_URL: `http://127.0.0.1:${STORAGE_PORT}`, CODE_CONTROL_DIRECT_SECRET: 'e2e',
         ANTHROPIC_API_KEY: 'e2e', ANTHROPIC_BASE_URL: `http://127.0.0.1:${MOCK_PORT}`, GITHUB_API_URL: `http://127.0.0.1:${MOCK_PORT}`, GITHUB_PERSONAL_ACCESS_TOKEN: 'e2e',
         GITHUB_TEMPLATE_EXPRESS: 'tmpl/express-server-template', GITHUB_TEMPLATE_STORAGE_EXPRESS: 'tmpl/express-storage-server-template', GITHUB_TEMPLATE_WEB: 'tmpl/nextjs-template',
       },

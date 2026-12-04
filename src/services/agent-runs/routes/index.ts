@@ -13,3 +13,4 @@ export { postRejectAgentRunHandler } from './post-reject-agent-run-handler';
 export { postReviseAgentRunHandler } from './post-revise-agent-run-handler';
 export { postDismissAgentRunHandler } from './post-dismiss-agent-run-handler';
 export { postRetryAgentRunHandler } from './post-retry-agent-run-handler';
+export { postTemplateSyncHandler } from './post-template-sync-handler';

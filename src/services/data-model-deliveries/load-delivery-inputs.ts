@@ -37,13 +37,18 @@ const snapshotVocabulary = (snapshot: Record<string, unknown> | null | undefined
 /**
  * Loads an approved proposal, the vocabulary it was approved with (its conventions snapshot,
  * or today's rows for older proposals), and the active file/SQL check conventions with roles.
+ * `anyStatus` also loads a superseded version (change history views).
  */
-export const loadDeliveryInputs = async (client: CanonicalDataClient, proposalId: string): Promise<DeliveryInputs> => {
+export const loadDeliveryInputs = async (
+  client: CanonicalDataClient,
+  proposalId: string,
+  options: { anyStatus?: boolean } = {},
+): Promise<DeliveryInputs> => {
   const proposal = await getDataModelProposalById(client, proposalId);
   if (!proposal) {
     throw new ProposalRequestError(404, 'Proposal not found');
   }
-  if (proposal.status !== 'approved' || !proposal.proposal) {
+  if (!proposal.proposal || (!options.anyStatus && proposal.status !== 'approved')) {
     throw new ProposalRequestError(409, 'Only the approved data-model version can be delivered');
   }
 

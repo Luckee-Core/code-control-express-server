@@ -31,6 +31,9 @@ const IMPORTED_KINDS: Array<{ kind: DataModelDeliveryKind; roles: CodegenRole[] 
   { kind: 'crud', roles: ['storage', 'express'] },
 ];
 
+/** Rules about what model files cannot record (delete rules): unknown on an import, not missing. */
+const IMPORT_SKIPPED_RULES: ReadonlySet<string> = new Set(['fk_on_delete_required']);
+
 export type ImportDataModelProposalResult = {
   proposal: DataModelProposal;
   deliveries: DataModelDelivery[];
@@ -65,7 +68,7 @@ export const processImportDataModelProposal = async (
   if (content.tables.length === 0) {
     throw new ProposalRequestError(400, `No product tables found in the model files of ${source.head.full_name}.`);
   }
-  const warnings = [...notes, ...lintProposal(content, conventions.rules, conventions.vocabulary)];
+  const warnings = [...notes, ...lintProposal(content, conventions.rules, conventions.vocabulary, { skipRules: IMPORT_SKIPPED_RULES })];
 
   const created = await createDataModelProposal(client, {
     software_system_id: system.id,

@@ -21,6 +21,8 @@ export type ProposedColumn = {
   is_unique: boolean;
   is_indexed: boolean;
   description: string;
+  /** Name of this column in the delivered version when this version renames it; absent or '' otherwise. */
+  renamed_from?: string;
 };
 
 /** One table the AI proposes. */
@@ -36,6 +38,8 @@ export type ProposedTable = {
   purpose: string;
   why_needed: string;
   columns: ProposedColumn[];
+  /** Name of this table in the delivered version when this version renames it; absent or '' otherwise. */
+  renamed_from?: string;
 };
 
 export type ExcludedTable = {

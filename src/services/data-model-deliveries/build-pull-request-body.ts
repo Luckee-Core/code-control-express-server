@@ -3,6 +3,8 @@ import type { DataModelProposal, DataModelProposalContent } from '../../model/da
 import type { CodegenRole, DispatcherPlan, RenderedFile } from '../codegen';
 
 const ROLE_NOTE: Record<DataModelDeliveryKind, Partial<Record<CodegenRole, string>>> = {
+  // Change PRs have their own body (data-model-changes/build-change-pull-request-body.ts).
+  change: {},
   model: {
     storage:
       'After merging, set `DATABASE_URL` in this repo\'s `.env` and run `npm run db:apply-migrations`: on a fresh database it creates the database if needed and applies every file in `migrations/` in order. Then restart storage. (Database that already has tables: pass only the new numbers below, e.g. `npm run db:apply-migrations -- 003 004`.)',

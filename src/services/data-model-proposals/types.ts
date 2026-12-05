@@ -19,4 +19,10 @@ export type DataModelProposalDetail = {
   exchanges: DataModelProposalAiExchangeSummary[];
 };
 
+/** Table and column names of the version that is in the repos (renames are recorded against it). */
+export type DeliveredSchema = {
+  version: number;
+  tables: Array<{ name: string; columns: string[] }>;
+};
+
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; error: string };

@@ -180,19 +180,21 @@ const RULES: Record<string, Rule> = {
 /**
  * Checks a normalized proposal against every active `check_kind = proposal` convention.
  * MUST/NEVER rules produce errors; SHOULD/AVOID produce warnings. Unknown rule names are skipped,
- * so new conventions can be seeded before their check exists.
+ * so new conventions can be seeded before their check exists. `skipRules` leaves out rule names that
+ * cannot apply to this proposal (e.g. FK delete rules on an imported version, where they are unknown).
  */
 export const lintProposal = (
   proposal: DataModelProposalContent,
   conventions: ProposalRuleConvention[],
   vocabulary: DataModelVocabulary,
+  options: { skipRules?: ReadonlySet<string> } = {},
 ): ProposalWarning[] => {
   const warnings: ProposalWarning[] = [];
   for (const convention of conventions) {
     const config = convention.check_config ?? {};
     const ruleName = typeof config.rule === 'string' ? config.rule : '';
     const rule = RULES[ruleName];
-    if (!rule) continue;
+    if (!rule || options.skipRules?.has(ruleName)) continue;
     const severity = convention.severity === 'must' || convention.severity === 'never' ? 'error' : 'warning';
     for (const finding of rule({ proposal, vocabulary, config })) {
       warnings.push({

@@ -1,5 +1,5 @@
 /** Where an AI call came from in a software system. */
-export type AiCostSource = 'data_model' | 'ticket_build' | 'ticket_build_code_plan' | 'pr_agent' | 'convention_agent' | 'template_agent';
+export type AiCostSource = 'data_model' | 'ticket_build' | 'ticket_build_code_plan' | 'pr_agent' | 'convention_agent' | 'template_agent' | 'model_change_agent';
 
 /**
  * One AI call made for a software system, from any of its AI ledgers (data-model proposals,
@@ -15,7 +15,7 @@ export type AiCostCall = {
   source_label: string;
   /** Agent runs only: the delivery (PR) the run worked on, and its kind — model (Data model tab) or crud (API tab). */
   delivery_id: string | null;
-  delivery_kind: 'model' | 'crud' | 'layout' | 'list' | 'detail' | 'dashboard' | 'dispatcher' | null;
+  delivery_kind: 'model' | 'crud' | 'layout' | 'list' | 'detail' | 'dashboard' | 'dispatcher' | 'change' | null;
   purpose: string;
   model: string;
   served_by_model: string;

@@ -2,6 +2,7 @@ import { getAgentRunById, listAgentRuns, updateAgentRun } from '../../data/agent
 import type { CanonicalDataClient } from '../canonical-data-client';
 import { getManagedCanonicalDataClient } from '../canonical-data-client';
 import { runConventionAgent } from '../convention-agent/run-convention-agent';
+import { runModelChangeAgent } from '../data-model-changes/run-model-change-agent';
 import { runPrAgent } from '../pr-agent/run-pr-agent';
 import { runTemplateAgent } from '../template-agent/run-template-agent';
 import { syncTemplateDrafts } from './sync-template-drafts';
@@ -26,6 +27,7 @@ export const executeAgentRun = (client: CanonicalDataClient, runId: string): voi
       console.log('🚀 [agent-runs] Executing', { runId, agent: run.agent, version: run.version });
       if (run.agent === 'pr') await runPrAgent(client, run);
       else if (run.agent === 'convention') await runConventionAgent(client, run);
+      else if (run.agent === 'model_change') await runModelChangeAgent(client, run);
       else await runTemplateAgent(client, run);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

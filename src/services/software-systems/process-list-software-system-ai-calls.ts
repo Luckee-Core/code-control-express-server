@@ -15,6 +15,7 @@ const AGENT_SOURCE: Record<AgentKind, AiCostSource> = {
   pr: 'pr_agent',
   convention: 'convention_agent',
   template: 'template_agent',
+  model_change: 'model_change_agent',
 };
 
 /**

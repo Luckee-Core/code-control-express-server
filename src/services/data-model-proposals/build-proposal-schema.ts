@@ -22,6 +22,7 @@ export const buildProposalSchema = (vocabulary: DataModelVocabulary): Record<str
       'is_unique',
       'is_indexed',
       'description',
+      'renamed_from',
     ],
     properties: {
       name: { type: 'string', description: 'snake_case column name' },
@@ -34,13 +35,17 @@ export const buildProposalSchema = (vocabulary: DataModelVocabulary): Record<str
       is_unique: { type: 'boolean' },
       is_indexed: { type: 'boolean' },
       description: { type: 'string' },
+      renamed_from: {
+        type: 'string',
+        description: "Name of this column in the delivered schema when this version renames it; '' otherwise",
+      },
     },
   };
 
   const table = {
     type: 'object',
     additionalProperties: false,
-    required: ['name', 'entity', 'archetype', 'lifecycle', 'purpose', 'why_needed', 'columns'],
+    required: ['name', 'entity', 'archetype', 'lifecycle', 'purpose', 'why_needed', 'columns', 'renamed_from'],
     properties: {
       name: { type: 'string', description: 'snake_case plural table name' },
       entity: { type: 'string', description: 'singular kebab-case entity for src/model/{entity}/' },
@@ -49,6 +54,10 @@ export const buildProposalSchema = (vocabulary: DataModelVocabulary): Record<str
       purpose: { type: 'string' },
       why_needed: { type: 'string', description: 'Why the core workflow cannot work without this table' },
       columns: { type: 'array', items: column },
+      renamed_from: {
+        type: 'string',
+        description: "Name of this table in the delivered schema when this version renames it; '' otherwise",
+      },
     },
   };
 

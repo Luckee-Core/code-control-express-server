@@ -10,6 +10,7 @@ import type {
 import type { Convention } from '../../model/convention';
 import type { ConventionChange } from '../../model/convention-change';
 import type { DataModelDelivery } from '../../model/data-model-delivery';
+import type { DataModelChangeSet, ImpactFile } from '../data-model-changes/types';
 
 /** List row: the run plus what the tables show next to it. */
 export type AgentRunListItem = AgentRun & {
@@ -38,6 +39,14 @@ export type AgentRunDetail = {
     changes: ConventionChange[];
     /** Current rows of the conventions the changes target or cite. */
     related: Array<Convention & { role_keys: string[] }>;
+  } | null;
+  /** Model change runs: the change (recomputed from the delivery's baseline) and what the scan found. */
+  model_change: {
+    change: DataModelChangeSet | null;
+    migration_path: string | null;
+    impact: ImpactFile[];
+    omitted_files: string[];
+    notes: string[];
   } | null;
   template: {
     /** Template repos the run covers (from its propagation rows and PRs), sorted. */

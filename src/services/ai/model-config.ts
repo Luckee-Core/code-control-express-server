@@ -36,6 +36,12 @@ const CONFIGS: Record<string, ModelConfig> = {
     maxTokens: 64000,
     effort: 'high',
   },
+  /** Data model change agent: edits one repo's code to a new data-model version (data-model-changes). */
+  model_change_agent: {
+    model: DEFAULT_CLAUDE_MODEL,
+    maxTokens: 64000,
+    effort: 'high',
+  },
   /** Convention agent: proposed convention changes from an approved PR change. */
   convention_agent: {
     model: DEFAULT_CLAUDE_MODEL,

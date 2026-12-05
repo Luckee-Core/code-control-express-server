@@ -126,7 +126,7 @@ export const mapModelFilesToProposal = (input: MapModelFilesInput): MapModelFile
   const tables: ProposedTable[] = productModels.map((model) => {
     for (const name of standard) {
       if (!model.fields.some((field) => field.name === name)) {
-        notes.push(note('import_missing_standard_column', model.table, name, `Model has no ${name} field; generated code assumes every table has it.`));
+        notes.push(note('import_missing_standard_column', model.table, '', `Model has no ${name} field; generated code assumes every table has it.`));
       }
     }
     const lifecycle = pickLifecycle(model, lifecycleKeys);
@@ -156,11 +156,13 @@ export const mapModelFilesToProposal = (input: MapModelFilesInput): MapModelFile
         };
       });
 
-    if (withDefault.length > 0) {
-      notes.push(note('import_default_unknown', model.table, withDefault[0], `Optional on create, so the repo gives them a default the model file does not show: ${withDefault.join(', ')}. Set the defaults before regenerating migrations.`));
-    }
-    if (references.length > 0) {
-      notes.push(note('import_fk_guessed', model.table, references[0].split(' ')[0], `References read from *_id names; delete rules are not in model files: ${references.join(', ')}.`));
+    // One table-level note for what model files cannot record (shown above the table, not inside a row).
+    const unknowns = [
+      withDefault.length > 0 ? `defaults for ${withDefault.join(', ')} (optional on create, so the repo sets one)` : '',
+      references.length > 0 ? `delete rules for ${references.join(', ')} (references read from *_id names)` : '',
+    ].filter(Boolean);
+    if (unknowns.length > 0) {
+      notes.push(note('import_unknown_in_model_files', model.table, '', `Not recorded in model files: ${unknowns.join('; ')}. The repo's migrations have them; set them here only if you change them.`));
     }
 
     return {

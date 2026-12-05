@@ -27,5 +27,10 @@ export const buildSystemPrompt = (conventionsText: string): string =>
     '- `excluded` lists only tables a reasonable designer would expect that you deliberately left out and that neither the context nor a convention already rules out. Do not repeat the owner\'s out-of-scope list or the conventions (auth, users, notifications, settings, copies of other systems). [] is normal.',
     '- When the user gives revision feedback, apply it to the previous proposal and keep everything else stable (same names unless the feedback asks for a rename).',
     '',
+    '## Renames',
+    '- `renamed_from` records a rename against the delivered schema (listed under "Delivered schema" when there is one), so the change keeps the data instead of dropping and recreating it.',
+    '- When a table or column is renamed, set its `renamed_from` to its name in the delivered schema, not in the previous proposal. Keep any `renamed_from` the previous proposal already has unless the feedback undoes that rename.',
+    "- Use '' everywhere else, including new tables and columns. Never give a new table or column a name the delivered schema still uses for something else.",
+    '',
     conventionsText,
   ].join('\n');

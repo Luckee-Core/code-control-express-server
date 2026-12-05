@@ -1,10 +1,16 @@
-/** model = migrations + src/model; crud = data-access layer (CRUD, services, api, dumps, thunks). */
-export type DataModelDeliveryKind = 'model' | 'crud' | 'layout' | 'list' | 'detail' | 'dashboard' | 'dispatcher';
+/**
+ * model = migrations + src/model; crud = data-access layer (CRUD, services, api, dumps, thunks);
+ * change = one reviewed PR implementing the difference between the delivered version and this one.
+ */
+export type DataModelDeliveryKind = 'model' | 'crud' | 'layout' | 'list' | 'detail' | 'dashboard' | 'dispatcher' | 'change';
 
 export type DataModelDeliveryStatus = 'pending' | 'opened' | 'merged' | 'closed' | 'failed';
 
-/** pr = Code Control opened a PR; import = recorded as already in the repo by Import current data model. */
-export type DataModelDeliverySource = 'pr' | 'import';
+/**
+ * pr = Code Control opened a PR; import = recorded as already in the repo by Import current data model;
+ * change = recorded when this version's change PRs merged.
+ */
+export type DataModelDeliverySource = 'pr' | 'import' | 'change';
 
 /** One file written by a delivery. */
 export type DataModelDeliveryFile = {
@@ -29,6 +35,8 @@ export type DataModelDelivery = {
   commit_sha: string;
   status: DataModelDeliveryStatus;
   delivery_source: DataModelDeliverySource;
+  /** Kind change: the delivered version the change was computed from. */
+  from_proposal_id: string | null;
   files: DataModelDeliveryFile[];
   error: string | null;
   /** Template repo (owner/repo) and commit whose codegen templates rendered this PR. */
@@ -59,11 +67,13 @@ export type CreateDataModelDeliveryInput = {
   role: string;
   repo_full_name: string;
   branch: string;
+  from_proposal_id?: string | null;
 };
 
 export type UpdateDataModelDeliveryInput = {
   branch?: string;
   delivery_source?: DataModelDeliverySource;
+  from_proposal_id?: string | null;
   base_branch?: string;
   pr_number?: number | null;
   pr_url?: string;

@@ -1,10 +1,11 @@
 import { createAgentRun, getAgentRunById, updateAgentRun } from '../../data/agent-runs';
 import { closeProposedConventionChanges } from '../../data/convention-changes';
 import { listConventionChangePropagations, updateConventionChangePropagations } from '../../data/convention-change-propagations';
-import { getDataModelDeliveryById } from '../../data/data-model-deliveries';
+import { getDataModelDeliveryById, updateDataModelDelivery } from '../../data/data-model-deliveries';
 import type { AgentRun } from '../../model/agent-run';
 import type { CanonicalDataClient } from '../canonical-data-client';
 import { approveConventionAgentRun, type ConventionDecision } from '../convention-agent/approve-convention-agent-run';
+import { approveModelChangeRun } from '../data-model-changes/approve-model-change-run';
 import { approvePrAgentRun } from '../pr-agent/approve-pr-agent-run';
 import { approveTemplateAgentRun } from '../template-agent/approve-template-agent-run';
 import { rejectTemplateAgentRun } from '../template-agent/reject-template-agent-run';
@@ -72,7 +73,8 @@ export const processUpdateDraftAgentRun = async (
   const run = await requireRun(client, id);
   requireStatus(run, ['draft'], 'edit');
   const nextInput = { ...run.input };
-  if (run.agent === 'pr' && input.feedback !== undefined) nextInput.feedback = input.feedback.trim();
+  const feedbackAgent = run.agent === 'pr' || run.agent === 'model_change';
+  if (feedbackAgent && input.feedback !== undefined) nextInput.feedback = input.feedback.trim();
   if (run.agent === 'pr' && input.focusPaths !== undefined) nextInput.focus_paths = input.focusPaths;
   const updated = await updateAgentRun(
     client,
@@ -119,6 +121,7 @@ export const processApproveAgentRun = async (
   const run = await requireRun(client, id);
   requireStatus(run, ['needs_review'], 'approve');
   if (run.agent === 'pr') return approvePrAgentRun(client, run, input.note);
+  if (run.agent === 'model_change') return approveModelChangeRun(client, run, input.note);
   if (run.agent === 'convention') return approveConventionAgentRun(client, run, { decisions: input.decisions ?? [], note: input.note });
   return approveTemplateAgentRun(client, run, input.note);
 };
@@ -135,6 +138,8 @@ export const processRejectAgentRun = async (
   if (run.agent === 'convention') await closeProposedConventionChanges(client, { status: 'rejected', source_type: 'convention_agent', source_id: run.id, reason: input.note });
   const rejected = await updateAgentRun(client, id, { status: 'rejected', decision_note: input.note, decided_at: now() }, ['needs_review']);
   if (!rejected) throw new AgentRequestError(409, 'This run is no longer waiting for review');
+  // A rejected change run ends that repo's change (no PR was opened); Create PRs starts it again.
+  if (run.agent === 'model_change' && run.delivery_id) await updateDataModelDelivery(client, run.delivery_id, { status: 'closed', error: input.note || 'Rejected in review' });
   return { run: rejected };
 };
 
@@ -176,7 +181,7 @@ export const processReviseAgentRun = async (
   const feedback = input.feedback.trim();
   if (!feedback) throw new AgentRequestError(400, 'Feedback is required to revise');
 
-  const nextInput = run.agent === 'pr' ? { ...run.input, feedback } : { ...run.input, revise_feedback: feedback };
+  const nextInput = run.agent === 'pr' || run.agent === 'model_change' ? { ...run.input, feedback } : { ...run.input, revise_feedback: feedback };
   // There is at most one template draft (the one collecting new changes), so template revisions
   // skip draft and start immediately.
   const startNow = input.runNow || run.agent === 'template';

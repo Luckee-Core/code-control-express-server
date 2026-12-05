@@ -4,7 +4,7 @@ import { requireDataClient } from '../../../utils/http/require-data-client';
 import { processListAgentRuns } from '../process-agent-run-queries';
 import { sendAgentError } from './send-agent-error';
 
-const AGENTS: AgentKind[] = ['pr', 'convention', 'template'];
+const AGENTS: AgentKind[] = ['pr', 'convention', 'template', 'model_change'];
 const STATUSES: AgentRunStatus[] = ['draft', 'running', 'needs_review', 'approved', 'rejected', 'superseded', 'dismissed', 'no_change', 'failed'];
 
 const text = (req: Request, name: string): string | undefined => {

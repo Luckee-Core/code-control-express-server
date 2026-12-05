@@ -132,7 +132,7 @@ const deliverToRepo = async (
         : undefined;
     if (merged) {
       return fail(
-        `${repo.name} already merged an earlier data-model version (${merged.branch}). Changing a merged schema needs ALTER migrations, which Code Control does not generate yet.`,
+        `${repo.name} already merged an earlier data-model version (${merged.branch}). Open Changes on the Data model tab to create change PRs (migration + code updates) instead.`,
       );
     }
 

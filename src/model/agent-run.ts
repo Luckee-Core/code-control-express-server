@@ -1,4 +1,4 @@
-export type AgentKind = 'pr' | 'convention' | 'template';
+export type AgentKind = 'pr' | 'convention' | 'template' | 'model_change';
 
 export type AgentRunStatus =
   | 'draft'

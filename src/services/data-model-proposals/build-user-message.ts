@@ -1,5 +1,6 @@
 import type { DataModelProposalContent, ProposalWarning } from '../../model/data-model-proposal';
 import type { SoftwareSystem } from '../../model/software-system';
+import type { DeliveredSchema } from './types';
 
 export type UserMessageInput = {
   softwareSystem: Pick<SoftwareSystem, 'name' | 'description'>;
@@ -9,6 +10,8 @@ export type UserMessageInput = {
   feedback: string;
   /** Rule violations from the previous attempt in this run (auto-fix pass). */
   violations: ProposalWarning[];
+  /** Names in the delivered version, when one exists (revisions after a delivery). */
+  deliveredSchema?: DeliveredSchema | null;
 };
 
 /**
@@ -30,6 +33,14 @@ export const buildUserMessage = (input: UserMessageInput): string => {
       '```json',
       JSON.stringify(input.previousProposal, null, 2),
       '```',
+    );
+  }
+  if (input.deliveredSchema && input.deliveredSchema.tables.length > 0) {
+    parts.push(
+      '',
+      `## Delivered schema (v${input.deliveredSchema.version}, in the repos today)`,
+      'Set `renamed_from` against these names when you rename a table or column.',
+      ...input.deliveredSchema.tables.map((table) => `- ${table.name}: ${table.columns.join(', ')}`),
     );
   }
   if (input.feedback.trim()) {

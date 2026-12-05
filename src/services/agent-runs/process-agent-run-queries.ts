@@ -8,6 +8,8 @@ import { getAllSoftwareSystems } from '../../data/software-systems';
 import { listTemplateChanges } from '../../data/template-changes';
 import type { AgentKind, AgentRun, AiExchange, ListAgentRunsFilter } from '../../model/agent-run';
 import type { DataModelDelivery } from '../../model/data-model-delivery';
+import { loadChangeContext } from '../data-model-changes/load-change-context';
+import type { ImpactFile } from '../data-model-changes/types';
 import type { CanonicalDataClient } from '../canonical-data-client';
 import { loadTemplateCarriedChanges } from './load-template-carried-changes';
 import { AgentRequestError } from './agent-request-error';
@@ -52,7 +54,12 @@ export const processListAgentRuns = async (client: CanonicalDataClient, filter: 
 /** Counts of open runs per agent for the sidebar badges (waiting = draft + needs review). */
 export const processGetAgentRunSummary = async (client: CanonicalDataClient): Promise<AgentRunSummary> => {
   const runs = await listAgentRuns(client, { statuses: ['draft', 'running', 'needs_review', 'failed'], limit: 1000 });
-  const summary: AgentRunSummary = { pr: { waiting: 0 }, convention: { waiting: 0 }, template: { waiting: 0 } };
+  const summary: AgentRunSummary = {
+    pr: { waiting: 0 },
+    convention: { waiting: 0 },
+    template: { waiting: 0 },
+    model_change: { waiting: 0 },
+  };
   for (const run of runs) {
     const bucket = summary[run.agent as AgentKind];
     bucket[run.status] = (bucket[run.status] ?? 0) + 1;
@@ -107,15 +114,31 @@ export const processGetAgentRunDetail = async (client: CanonicalDataClient, id: 
     exchanges,
     pr: null,
     convention: null,
+    model_change: null,
     template: null,
   };
 
-  if (run.agent === 'pr') {
+  if (run.agent === 'pr' || run.agent === 'model_change') {
     const [delivery, edits] = await Promise.all([
       run.delivery_id ? getDataModelDeliveryById(client, run.delivery_id) : Promise.resolve(null),
       listPrAgentEdits(client, run.id),
     ]);
     detail.pr = { delivery, edits };
+    if (run.agent === 'model_change') {
+      const change = delivery
+        ? await loadChangeContext(client, delivery.proposal_id, { fromProposalId: delivery.from_proposal_id, anyStatus: true })
+            .then((context) => context.change)
+            .catch(() => null)
+        : null;
+      const list = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+      detail.model_change = {
+        change,
+        migration_path: typeof run.output.migration_path === 'string' ? run.output.migration_path : null,
+        impact: Array.isArray(run.output.impact) ? (run.output.impact as ImpactFile[]) : [],
+        omitted_files: list(run.output.omitted_files),
+        notes: list(run.output.notes),
+      };
+    }
   }
 
   if (run.agent === 'convention') {

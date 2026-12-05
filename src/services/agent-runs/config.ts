@@ -12,6 +12,7 @@ export const AGENT_LABELS: Record<AgentKind, string> = {
   pr: 'PR agent',
   convention: 'Convention agent',
   template: 'Template agent',
+  model_change: 'Data model change',
 };
 
 /** Statuses waiting on a person (sidebar badges). */

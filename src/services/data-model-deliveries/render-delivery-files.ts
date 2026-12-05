@@ -19,6 +19,9 @@ export const renderDeliveryFiles = async (input: {
   head: RepoHead;
   template?: TemplatePin;
 }): Promise<RenderForRepoResult> => {
+  if (input.kind === 'change') {
+    throw new Error('Change deliveries are not rendered from templates (data-model-changes builds their files)');
+  }
   if (input.kind === 'dispatcher' && !input.inputs.dispatcher) {
     input.inputs.dispatcher = await resolveDispatcherPlan(input.client, input.inputs.proposal.software_system_id);
   }

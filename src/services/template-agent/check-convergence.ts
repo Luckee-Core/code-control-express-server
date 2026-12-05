@@ -28,7 +28,8 @@ export const checkConvergence = async (
   const root = run.root_run_id ? await getAgentRunById(client, run.root_run_id) : null;
   if (!root || root.agent !== 'pr' || !root.delivery_id) return null;
   const delivery = await getDataModelDeliveryById(client, root.delivery_id);
-  if (!delivery || delivery.role !== templateChange.role_key) return null;
+  // Change PRs are not template output, so there is nothing to re-render.
+  if (!delivery || delivery.kind === 'change' || delivery.role !== templateChange.role_key) return null;
 
   // Files the reviewer's approved PR agent runs changed in this chain.
   const prRuns = [root, ...(await listAgentRuns(client, { agent: 'pr', delivery_id: delivery.id, limit: 50 }))].filter(

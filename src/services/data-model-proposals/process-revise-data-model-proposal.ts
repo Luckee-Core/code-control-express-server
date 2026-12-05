@@ -3,6 +3,7 @@ import { getSoftwareSystemById } from '../../data/software-systems';
 import type { DataModelProposal } from '../../model/data-model-proposal';
 import { getManagedAnthropicClient, getModelConfig } from '../ai';
 import type { CanonicalDataClient } from '../canonical-data-client';
+import { findDeliveredProposal, toDeliveredSchema } from '../data-model-changes/find-change-baseline';
 import { DATA_MODEL_PROMPT_TYPE } from './config';
 import { loadDataModelConventions } from './load-data-model-conventions';
 import { ProposalRequestError } from './proposal-request-error';
@@ -49,11 +50,13 @@ export const processReviseDataModelProposal = async (
     model: getModelConfig(DATA_MODEL_PROMPT_TYPE).model,
   });
 
+  const baseline = await findDeliveredProposal(client, parent.software_system_id).catch(() => null);
   startProposalGeneration(client, anthropic, {
     proposal,
     softwareSystem,
     conventions,
     previousProposal: parent.proposal,
+    deliveredSchema: baseline?.proposal ? toDeliveredSchema(baseline) : null,
   });
   return withoutSnapshot(proposal);
 };

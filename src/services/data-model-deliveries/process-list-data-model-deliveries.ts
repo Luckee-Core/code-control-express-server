@@ -8,6 +8,7 @@ import { ProposalRequestError } from '../data-model-proposals/proposal-request-e
 import { deliveryRolesForKind } from './config';
 import { ensureGatewayRepoLinked } from './resolve-dispatcher-plan';
 import { resolveRoleRepo } from './resolve-role-repos';
+import { syncChangeDeliveries } from '../data-model-changes/sync-change-deliveries';
 import { syncDeliveryPullRequest } from './sync-delivery-pull-request';
 import type { DeliveryTarget } from './types';
 
@@ -31,6 +32,11 @@ export const processListDataModelDeliveries = async (
   if (kind === 'dispatcher') {
     const system = await getSoftwareSystemById(client, proposal.software_system_id);
     if (system) repos = await ensureGatewayRepoLinked(client, system, repos);
+  }
+  // A merged change records this version's model/crud rows; sync it first so they show as delivered.
+  if ((kind === 'model' || kind === 'crud') && stored.some((delivery) => delivery.kind === 'change')) {
+    await syncChangeDeliveries(client, proposalId, stored);
+    stored = await listDataModelDeliveriesByProposalId(client, proposalId);
   }
   // Pick up PRs merged or closed on GitHub so the panel never offers to re-open them.
   const deliveries = await Promise.all(

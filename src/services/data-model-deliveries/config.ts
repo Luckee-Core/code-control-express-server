@@ -33,6 +33,7 @@ const BRANCH_SLUG: Record<DataModelDeliveryKind, string> = {
   detail: 'detail-pages',
   dashboard: 'dashboard',
   dispatcher: 'dispatcher',
+  change: 'data-model-change',
 };
 
 /** Branch the PR for a data-model version is opened from. */

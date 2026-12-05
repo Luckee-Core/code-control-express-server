@@ -13,7 +13,7 @@ import { buildPrAgentSystemPrompt, buildPrAgentUserMessage, PR_AGENT_SCHEMA, typ
 import { readDeliveryPr } from './read-delivery-pr';
 
 /** Earlier versions of this run (oldest first), for the revise loop. */
-const loadPreviousVersions = async (client: CanonicalDataClient, run: AgentRun) => {
+export const loadPreviousVersions = async (client: CanonicalDataClient, run: AgentRun) => {
   const chain: AgentRun[] = [];
   let cursor = run.revision_of_run_id;
   while (cursor) {

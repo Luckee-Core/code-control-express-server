@@ -13,6 +13,7 @@ import type { CanonicalDataClient } from '../canonical-data-client';
 import { buildProposalSchema } from './build-proposal-schema';
 import { buildSystemPrompt } from './build-system-prompt';
 import { buildUserMessage } from './build-user-message';
+import type { DeliveredSchema } from './types';
 import { DATA_MODEL_PROMPT_TYPE, MAX_AUTO_FIX_PASSES } from './config';
 import { lintProposal } from './lint-proposal';
 import type { LoadedDataModelConventions } from './load-data-model-conventions';
@@ -24,6 +25,8 @@ export type RunProposalGenerationInput = {
   conventions: LoadedDataModelConventions;
   /** Content of the version being revised; null for a fresh generation. */
   previousProposal: DataModelProposalContent | null;
+  /** Names in the delivered version (renames are recorded against them); null when nothing is delivered. */
+  deliveredSchema?: DeliveredSchema | null;
 };
 
 type Attempt = { content: DataModelProposalContent; warnings: ProposalWarning[]; servedByModel: string };
@@ -78,6 +81,7 @@ const runProposalGeneration = async (
       previousProposal: previous,
       feedback: pass === 0 ? proposal.feedback : '',
       violations,
+      deliveredSchema: input.deliveredSchema ?? null,
     });
     const startedAt = Date.now();
     console.log('🤖 [data-model-proposals] AI call', { proposal_id: proposal.id, purpose, model: modelConfig.model });

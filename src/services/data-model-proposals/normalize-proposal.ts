@@ -56,6 +56,12 @@ const normalizeQuestion = (raw: unknown): ProposalQuestion | null => {
   };
 };
 
+/** `{ renamed_from }` when it names a different (previous) name; nothing otherwise. */
+const renamedFrom = (value: unknown, name: string): { renamed_from?: string } => {
+  const previous = toSnake(value);
+  return previous && previous !== name ? { renamed_from: previous } : {};
+};
+
 const normalizeColumn = (raw: Partial<ProposedColumn>): ProposedColumn => {
   const type = toSnake(raw.type);
   const referencesTable = toSnake(raw.references_table);
@@ -74,6 +80,7 @@ const normalizeColumn = (raw: Partial<ProposedColumn>): ProposedColumn => {
     is_unique: raw.is_unique === true,
     is_indexed: raw.is_indexed === true || Boolean(referencesTable),
     description: text(raw.description),
+    ...renamedFrom(raw.renamed_from, toSnake(raw.name)),
   };
 };
 
@@ -135,6 +142,7 @@ export const normalizeProposal = (
       purpose: text(rawTable.purpose),
       why_needed: text(rawTable.why_needed),
       columns,
+      ...renamedFrom(rawTable.renamed_from, name),
     });
   }
 

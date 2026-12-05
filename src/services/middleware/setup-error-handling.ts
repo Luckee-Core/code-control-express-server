@@ -8,10 +8,12 @@ import { Express, Request, Response, NextFunction } from 'express';
 export const setupErrorHandling = (app: Express): void => {
   // 404 handler - must be after all routes
   app.use((req: Request, res: Response) => {
+    const message = `No route for ${req.method} ${req.originalUrl}`;
+    console.warn(`⚠️ [http.404] ${message} — is the server restarted on the latest code?`);
     res.status(404).json({
       success: false,
-      error: 'Not Found',
-      message: `Cannot ${req.method} ${req.path}`,
+      error: `Not Found: ${message}`,
+      message,
     });
   });
 

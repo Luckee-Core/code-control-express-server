@@ -5,8 +5,10 @@
 
 import cors from 'cors';
 import express, { Express } from 'express';
+import { logRequests } from './log-requests';
 
 export const setupEarlyMiddleware = (app: Express): void => {
+  app.use(logRequests);
   // CORS middleware
   app.use(cors());
   

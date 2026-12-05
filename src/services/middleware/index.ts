@@ -5,3 +5,4 @@
 
 export { setupEarlyMiddleware } from './setup-early-middleware';
 export { setupErrorHandling } from './setup-error-handling';
+export { logRequests } from './log-requests';

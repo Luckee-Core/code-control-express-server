@@ -18,6 +18,7 @@ ADRs for the **Code Control Express Server**.
 10. [010 – Hybrid CRM via My Ops Tracker](./010-hybrid-crm-ops-tracker.md) — customers/projects read from My Ops Tracker through the gateway.
 11. [011 – Ticket builds](./011-ticket-builds.md) — ops ticket → reviewed contract-first plan → one Cursor agent and PR per repo; ops write-back.
 12. [012 – Build all](./012-system-build-runs.md) — deliver an approved data model through every tab in order, squash-merging each PR; pause, continue, cancel.
+13. [013 – Ticket build code plans](./013-ticket-build-code-plans.md) — exhaustive versioned code plan (create and revise prompts, one AI table trio each) → agents that compare the plan with the code and implement it; supersedes the plan step of 011.
 
 ## How to use
 

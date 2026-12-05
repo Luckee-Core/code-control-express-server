@@ -1,15 +1,16 @@
-import { listTicketBuildReposByBuildId } from '../../data/ticket-build-repos';
+import { createTicketBuildCodePlan, getLatestReadyTicketBuildCodePlanByBuildId, listTicketBuildCodePlansByBuildId } from '../../data/ticket-build-code-plans';
 import { getTicketBuildById, updateTicketBuild } from '../../data/ticket-builds';
 import type { TicketBuild } from '../../model/ticket-build';
-import { getManagedAnthropicClient } from '../ai';
+import { getManagedAnthropicClient, getModelConfig } from '../ai';
 import type { CanonicalDataClient } from '../canonical-data-client';
-import { MAX_FEEDBACK_CHARS } from './config';
-import { startTicketBuildPlan } from './run-ticket-build-plan';
+import { CODE_PLAN_PROMPT_TYPE, CODE_PLAN_REVISE_PROMPT_TYPE, MAX_FEEDBACK_CHARS, startCodePlan, startCodePlanRevise } from '../ticket-build-code-plans';
 import { TicketBuildRequestError } from './ticket-build-request-error';
 
 /**
- * Re-plans with the user's feedback, using the current (edited) contract and repo plans as input.
- * Allowed while the plan is ready for review or after it failed.
+ * Revises the build's code plan with the user's feedback: creates the next version (revised from the
+ * newest ready plan) and writes it in the background with the revise prompt (ADR 013). When no plan
+ * is ready yet (the first plan failed, or a build from before code plans), it writes a fresh plan
+ * with the create prompt instead. Allowed while the plan is ready for review or after it failed.
  */
 export const processReviseTicketBuild = async (
   client: CanonicalDataClient,
@@ -26,12 +27,24 @@ export const processReviseTicketBuild = async (
   const feedback = input.feedback.trim();
   if (feedback.length > MAX_FEEDBACK_CHARS) throw new TicketBuildRequestError(400, `Feedback is limited to ${MAX_FEEDBACK_CHARS} characters`);
 
-  const repos = await listTicketBuildReposByBuildId(client, id);
-  const updated = (await updateTicketBuild(client, id, { status: 'planning', feedback, error: null })) ?? build;
-  startTicketBuildPlan(client, anthropic, {
-    build: updated,
-    purpose: 'revise',
-    revise: { feedback: feedback || 'Plan again with the current edits.', repos },
+  const [plans, source] = await Promise.all([
+    listTicketBuildCodePlansByBuildId(client, id),
+    getLatestReadyTicketBuildCodePlanByBuildId(client, id),
+  ]);
+  if (source && !feedback) throw new TicketBuildRequestError(400, 'Say what should change');
+  const version = (plans[0]?.version ?? 0) + 1;
+  const plan = await createTicketBuildCodePlan(client, {
+    ticket_build_id: id,
+    version,
+    revised_from_code_plan_id: source?.id ?? null,
+    feedback,
+    model: getModelConfig(source ? CODE_PLAN_REVISE_PROMPT_TYPE : CODE_PLAN_PROMPT_TYPE).model,
   });
+  const updated = (await updateTicketBuild(client, id, { status: 'planning', feedback, error: null })) ?? build;
+  if (source) {
+    startCodePlanRevise(client, anthropic, { build: updated, plan, source, feedback });
+  } else {
+    startCodePlan(client, anthropic, { build: updated, plan });
+  }
   return updated;
 };

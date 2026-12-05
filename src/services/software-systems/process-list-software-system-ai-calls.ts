@@ -5,6 +5,8 @@ import { listDataModelProposalAiExchanges } from '../../data/data-model-proposal
 import { listDataModelProposalsBySoftwareSystemId } from '../../data/data-model-proposals';
 import { listTicketBuildAiExchanges } from '../../data/ticket-build-ai-exchanges';
 import { listTicketBuildsBySoftwareSystemId } from '../../data/ticket-builds';
+import { listTicketBuildCodePlansByBuildId } from '../../data/ticket-build-code-plans';
+import { processListCodePlanAiCalls } from '../ticket-build-code-plans/process-list-code-plan-ai-calls';
 import type { AgentKind } from '../../model/agent-run';
 import type { AiCostCall, AiCostSource } from '../../model/ai-cost-call';
 import type { CanonicalDataClient } from '../canonical-data-client';
@@ -36,6 +38,41 @@ export const processListSoftwareSystemAiCalls = async (
       .flat()
       .map((delivery) => [delivery.id, delivery.kind] as const),
   );
+
+  // Code plan calls (create and revise prompts, each in its own tables — ADR 013).
+  const codePlanCalls = (
+    await Promise.all(
+      builds.map(async (build) => {
+        const plans = await listTicketBuildCodePlansByBuildId(client, build.id);
+        return (
+          await Promise.all(
+            plans.map(async (plan) =>
+              (await processListCodePlanAiCalls(client, plan.id)).map(
+                (call): AiCostCall => ({
+                  id: call.exchange_id,
+                  source: 'ticket_build_code_plan',
+                  source_id: build.id,
+                  source_label: `${build.ops_ticket_title} · plan v${plan.version}`,
+                  delivery_id: null,
+                  delivery_kind: null,
+                  purpose: call.kind,
+                  model: call.model,
+                  served_by_model: call.served_by_model,
+                  status: call.status,
+                  stop_reason: call.stop_reason,
+                  input_tokens: call.input_tokens,
+                  output_tokens: call.output_tokens,
+                  duration_ms: call.duration_ms,
+                  error: call.error,
+                  created_at: call.created_at,
+                }),
+              ),
+            ),
+          )
+        ).flat();
+      }),
+    )
+  ).flat();
 
   const [proposalCalls, buildCalls, runCalls] = await Promise.all([
     Promise.all(
@@ -112,7 +149,7 @@ export const processListSoftwareSystemAiCalls = async (
     ),
   ]);
 
-  return [...proposalCalls.flat(), ...buildCalls.flat(), ...runCalls.flat()].sort((a, b) =>
+  return [...proposalCalls.flat(), ...buildCalls.flat(), ...codePlanCalls, ...runCalls.flat()].sort((a, b) =>
     b.created_at.localeCompare(a.created_at),
   );
 };

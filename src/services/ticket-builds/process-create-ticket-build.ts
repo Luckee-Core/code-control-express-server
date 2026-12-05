@@ -1,6 +1,7 @@
 import { getAllSoftwareSystemRepos, getSoftwareSystemReposBySoftwareSystemId } from '../../data/software-system-repos';
 import { getAllSoftwareSystems, getSoftwareSystemById } from '../../data/software-systems';
 import { createTicketBuildRepos, updateTicketBuildRepo } from '../../data/ticket-build-repos';
+import { createTicketBuildCodePlan } from '../../data/ticket-build-code-plans';
 import { createTicketBuild, getActiveTicketBuildByOpsTicketId } from '../../data/ticket-builds';
 import type { SoftwareSystem } from '../../model/software-system';
 import type { TicketBuild } from '../../model/ticket-build';
@@ -8,10 +9,10 @@ import { parseGithubRepoUrl } from '../../utils/parse-github-repo-url';
 import { getManagedAnthropicClient, getModelConfig } from '../ai';
 import type { CanonicalDataClient } from '../canonical-data-client';
 import { getOpsTicket, getOpsTicketRepoNames } from '../ops-tracker-client';
-import { DEFAULT_EXCLUDED_ROLES, ROLE_ORDER, TICKET_BUILD_PROMPT_TYPE } from './config';
+import { CODE_PLAN_PROMPT_TYPE, startCodePlan } from '../ticket-build-code-plans';
+import { DEFAULT_EXCLUDED_ROLES, ROLE_ORDER } from './config';
 import { resolveTicketBuildRole } from './resolve-ticket-build-role';
 import { resolveTicketBuildSystem } from './resolve-ticket-build-system';
-import { startTicketBuildPlan } from './run-ticket-build-plan';
 import { TicketBuildRequestError } from './ticket-build-request-error';
 
 const findSystem = async (
@@ -26,7 +27,7 @@ const findSystem = async (
 /**
  * Creates a build for an ops ticket (or returns its active one): reads the ticket through the gateway,
  * finds the software system (given, or matched by repo name), creates one repo row per system repo
- * in role order, and starts planning in the background.
+ * in role order, creates code plan v1 and starts writing it in the background (ADR 013).
  */
 export const processCreateTicketBuild = async (
   client: CanonicalDataClient,
@@ -61,7 +62,7 @@ export const processCreateTicketBuild = async (
     ops_ticket_id: ticket.id,
     ops_ticket_title: ticket.title,
     ops_ticket_description: ticket.description,
-    model: getModelConfig(TICKET_BUILD_PROMPT_TYPE).model,
+    model: getModelConfig(CODE_PLAN_PROMPT_TYPE).model,
   });
 
   const ordered = systemRepos
@@ -85,10 +86,17 @@ export const processCreateTicketBuild = async (
     }),
   );
   for (const row of rows.filter((row) => DEFAULT_EXCLUDED_ROLES.includes(row.role))) {
-    await updateTicketBuildRepo(client, row.id, { included: false, status: 'skipped', plan_text: 'Excluded by default (rarely changes for a feature ticket).' });
+    await updateTicketBuildRepo(client, row.id, { included: false, status: 'skipped' });
   }
 
   console.log('🚀 [ticket-builds] Build created', { build: build.id, system: system.name, repos: rows.length });
-  startTicketBuildPlan(client, anthropic, { build, purpose: 'plan', revise: null });
+  const plan = await createTicketBuildCodePlan(client, {
+    ticket_build_id: build.id,
+    version: 1,
+    revised_from_code_plan_id: null,
+    feedback: '',
+    model: build.model,
+  });
+  startCodePlan(client, anthropic, { build, plan });
   return build;
 };

@@ -1,16 +1,12 @@
-import type { TicketBuildRepo } from '../../model/ticket-build-repo';
-import type { TicketBuildContext } from './types';
+import type { TicketBuildContext } from '../ticket-builds/types';
 
 const section = (tag: string, body: string): string => `<${tag}>\n${body.trim()}\n</${tag}>`;
 
 /**
- * User message for the plan step: ticket, optional ops research, then each repo (role, tree, docs,
- * conventions). For a revise, the current (possibly edited) plan and the feedback come last.
+ * The context both code plan prompts start from: the ticket, earlier ops research (background), each
+ * included repo (id, role, key docs, file tree, conventions) and the system name. Pure.
  */
-export const buildTicketBuildPlanUserMessage = (
-  context: TicketBuildContext,
-  revise: { feedback: string; repos: TicketBuildRepo[] } | null,
-): string => {
+export const buildCodePlanContextSections = (context: TicketBuildContext): string[] => {
   const { build } = context;
   const parts: string[] = [
     section(
@@ -22,7 +18,7 @@ export const buildTicketBuildPlanUserMessage = (
   if (context.research) {
     const lines = [context.research.summary ?? ''];
     for (const part of context.research.parts) {
-      lines.push(`- [${part.layer}] ${part.title}: ${part.description}${part.candidates.length ? ` (candidates: ${part.candidates.join(', ')})` : ''}`);
+      lines.push(`- [${part.layer}] ${part.title}: ${part.description}`);
     }
     parts.push(section('earlier_research', `High-level research done earlier for this ticket (background only):\n${lines.join('\n')}`));
   }
@@ -43,15 +39,5 @@ export const buildTicketBuildPlanUserMessage = (
   }
 
   parts.push(section('system', `Software system: ${context.systemName}. Plan only for the repos above.`));
-
-  if (revise) {
-    const current = [
-      `Contract:\n${build.contract_text || '(empty)'}`,
-      ...revise.repos.map((repo) => `Plan for ${repo.repo_full_name} (${repo.included ? 'included' : 'excluded'}):\n${repo.plan_text || '(empty)'}`),
-    ].join('\n\n');
-    parts.push(section('current_plan', `The current plan, possibly edited by the user. Keep what the feedback doesn't change.\n\n${current}`));
-    parts.push(section('feedback', revise.feedback));
-  }
-
-  return parts.join('\n\n');
+  return parts;
 };

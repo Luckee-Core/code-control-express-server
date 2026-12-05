@@ -33,3 +33,7 @@ My Ops Tracker ticket → "Build in Code Control" → /ticket-build-start-page?o
 
 - Builds plan only for repos registered in Code Control; keep software systems' repos and roles current.
 - New env: `CURSOR_API_KEY`, `CURSOR_AGENT_MODEL`. My Ops Tracker no longer holds Cursor or GitHub credentials.
+
+## Update — code plans (ADR 013)
+
+The plan step, contract editing and agent prompt above are superseded by [013](./013-ticket-build-code-plans.md): builds now write versioned, exhaustive code plans (own tables and one AI table trio per prompt), revise creates a new version, and agents compare the plan with the code before implementing. `contract_text`, `plan_text` and `ticket_build_ai_*` remain only for builds planned before 013.

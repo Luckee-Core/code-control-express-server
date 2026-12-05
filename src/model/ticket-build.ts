@@ -29,6 +29,8 @@ export type TicketBuild = {
   output_tokens: number;
   error: string | null;
   approved_at: string | null;
+  /** The code plan the agents were started from (no FK; ADR 025). */
+  approved_code_plan_id: string | null;
   ops_synced_at: string | null;
   created_at: string;
   updated_at: string;
@@ -54,5 +56,6 @@ export type UpdateTicketBuildInput = {
   output_tokens?: number;
   error?: string | null;
   approved_at?: string | null;
+  approved_code_plan_id?: string | null;
   ops_synced_at?: string | null;
 };

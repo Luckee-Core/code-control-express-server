@@ -1,12 +1,4 @@
-/** Model-config key for the plan step. */
-export const TICKET_BUILD_PROMPT_TYPE = 'ticket_build_plan';
-
-/** A build stuck in `planning` this long with no live job in this process is marked failed. */
-export const STALE_PLANNING_MS = 15 * 60 * 1000;
-
-export const MAX_FEEDBACK_CHARS = 4000;
-export const MAX_CONTRACT_CHARS = 30000;
-export const MAX_REPO_PLAN_CHARS = 20000;
+/** Plan prompts, caps and stale timing live in ../ticket-build-code-plans/config.ts (ADR 013). */
 
 /** Per-repo planning context caps. */
 export const MAX_TREE_PATHS = 800;

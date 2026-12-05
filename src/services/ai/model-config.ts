@@ -18,10 +18,16 @@ const CONFIGS: Record<string, ModelConfig> = {
     maxTokens: 64000,
     effort: 'high',
   },
-  /** Ticket build plan: shared contract + per-repo plans (ticket builds ADR). */
-  ticket_build_plan: {
+  /** Ticket build code plan: exhaustive plan + per-repo file plans (ADR 013). */
+  ticket_build_code_plan: {
     model: DEFAULT_CLAUDE_MODEL,
-    maxTokens: 32000,
+    maxTokens: 64000,
+    effort: 'high',
+  },
+  /** Ticket build code plan revise: the plan again with the team's feedback applied (ADR 013). */
+  ticket_build_code_plan_revise: {
+    model: DEFAULT_CLAUDE_MODEL,
+    maxTokens: 64000,
     effort: 'high',
   },
   /** PR agent: edits to one project PR from feedback. */

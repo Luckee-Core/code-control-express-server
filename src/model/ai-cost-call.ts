@@ -1,5 +1,5 @@
 /** Where an AI call came from in a software system. */
-export type AiCostSource = 'data_model' | 'ticket_build' | 'pr_agent' | 'convention_agent' | 'template_agent';
+export type AiCostSource = 'data_model' | 'ticket_build' | 'ticket_build_code_plan' | 'pr_agent' | 'convention_agent' | 'template_agent';
 
 /**
  * One AI call made for a software system, from any of its AI ledgers (data-model proposals,

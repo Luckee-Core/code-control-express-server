@@ -13,6 +13,8 @@ export type TicketBuildRepo = {
   position: number;
   included: boolean;
   plan_text: string;
+  /** The exact prompt sent to this repo's coding agent (ADR 025). */
+  agent_prompt: string;
   status: TicketBuildRepoStatus;
   cursor_agent_id: string | null;
   cursor_run_id: string | null;
@@ -37,6 +39,7 @@ export type CreateTicketBuildRepoInput = {
 export type UpdateTicketBuildRepoInput = {
   included?: boolean;
   plan_text?: string;
+  agent_prompt?: string;
   status?: TicketBuildRepoStatus;
   cursor_agent_id?: string | null;
   cursor_run_id?: string | null;

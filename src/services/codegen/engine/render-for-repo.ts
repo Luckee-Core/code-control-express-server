@@ -6,7 +6,7 @@ import type { CodegenRole, CodegenVocabulary, RenderFinding } from '../types';
 import type { DispatcherPlan } from '../dispatcher-plan';
 import { buildCodegenContext, type CodegenApp } from './build-codegen-context';
 import { loadTemplateSource } from './load-template-source';
-import { CodegenTemplateError, renderMergePaths, renderPreviewHtml, renderWithTemplates, type EngineRenderedFile } from './render-with-templates';
+import { CodegenTemplateError, renderIfMissingPaths, renderMergePaths, renderPreviewHtml, renderWithTemplates, type EngineRenderedFile } from './render-with-templates';
 import { resolveTemplateRepo } from './resolve-template-repo';
 import type { CodegenKind, CodegenRepoState, TemplateSource } from './types';
 
@@ -51,11 +51,18 @@ export const readCodegenRepoState = async (input: {
   head: TargetRepoHead | null;
   app?: CodegenApp;
   dispatcher?: DispatcherPlan | null;
+  /** An update also reads the if_missing files the repo has (regenerated when untouched). */
+  update?: boolean;
 }): Promise<CodegenRepoState> => {
   if (!input.head) return { paths: new Set(), files: {} };
   const paths = await listTreePaths(input.head.ref, input.head.base_sha);
   const probe = buildCodegenContext({ ...input, state: { paths: null, files: {} } });
-  const unique = renderMergePaths(input.source, input.kind, probe);
+  const unique = [
+    ...new Set([
+      ...renderMergePaths(input.source, input.kind, probe),
+      ...(input.update ? renderIfMissingPaths(input.source, input.kind, input.role, buildCodegenContext({ ...input, state: { paths, files: {} } })) : []),
+    ]),
+  ];
   const contents = await Promise.all(
     unique.map((path) => (paths.has(path) ? getFileText(input.head!.ref, path, input.head!.base_sha) : Promise.resolve(null))),
   );
@@ -78,12 +85,17 @@ export const renderForRepo = async (input: {
   template?: TemplatePin;
   app?: CodegenApp;
   dispatcher?: DispatcherPlan | null;
+  /** An update: the previously delivered version's tables (renderWithTemplates deletes and unwires what it no longer has). */
+  baseline?: { content: DataModelProposalContent; vocabulary: CodegenVocabulary; version: number };
 }): Promise<RenderForRepoResult> => {
   const pin = await resolveTemplatePin(input.client, input.role, input.template);
   const source = await loadTemplateSource(pin.ref, pin.sha);
-  const state = await readCodegenRepoState({ ...input, source });
+  const state = await readCodegenRepoState({ ...input, source, update: Boolean(input.baseline) });
   const context = buildCodegenContext({ ...input, state });
-  const rendered = renderWithTemplates({ source, kind: input.kind, role: input.role, context, state });
+  const baseline = input.baseline
+    ? buildCodegenContext({ ...input, content: input.baseline.content, vocabulary: input.baseline.vocabulary, version: input.baseline.version, state })
+    : undefined;
+  const rendered = renderWithTemplates({ source, kind: input.kind, role: input.role, context, state, baseline });
   const previewHtml = renderPreviewHtml(source, input.kind, context);
   const previewSpec = source.manifest.kinds[input.kind]?.preview;
   return {

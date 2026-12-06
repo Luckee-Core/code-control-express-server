@@ -1,19 +1,26 @@
-import { listDataModelDeliveriesByProposalId, updateDataModelDelivery, upsertDataModelDelivery } from '../../data/data-model-deliveries';
+import {
+  listDataModelDeliveriesByProposalId,
+  listDataModelDeliveriesBySoftwareSystemRepoId,
+  updateDataModelDelivery,
+  upsertDataModelDelivery,
+} from '../../data/data-model-deliveries';
 import type { DataModelDelivery, DataModelDeliveryKind } from '../../model/data-model-delivery';
 import type { CanonicalDataClient } from '../canonical-data-client';
+import { hasHandWrittenCrud } from '../data-model-deliveries/has-hand-written-crud';
 import { syncDeliveryPullRequest } from '../data-model-deliveries/sync-delivery-pull-request';
 
-/** Kinds a merged change counts as, per role: the version's models everywhere, its data access in storage/express. */
-const RECORDED_KINDS: Record<string, DataModelDeliveryKind[]> = {
-  storage: ['model', 'crud'],
-  express: ['model', 'crud'],
-  web: ['model'],
-};
+/**
+ * Kinds a merged change counts as in one repo: the version's models. Data access is recorded only
+ * where the CRUD is hand-written (imported), because there the change PR wrote the new tables' CRUD
+ * and the API tab never updates (ADR 016). Elsewhere the API tab offers it as an update (ADR 015).
+ */
+export const recordedKinds = (handWrittenCrud: boolean): DataModelDeliveryKind[] =>
+  handWrittenCrud ? ['model', 'crud'] : ['model'];
 
 /**
  * Refreshes the PR state of a proposal's change deliveries. Once every one is merged, records the
- * version as delivered (kind model, and crud for storage/express) with delivery_source 'change', so it
- * becomes the next baseline and the Dispatcher/page tabs see it. Returns the refreshed change rows.
+ * version as delivered (kind model, plus crud in hand-written repos) with delivery_source 'change', so it becomes the next baseline and
+ * the API, Dispatcher and page tabs see it. Returns the refreshed change rows.
  */
 export const syncChangeDeliveries = async (
   client: CanonicalDataClient,
@@ -29,7 +36,8 @@ export const syncChangeDeliveries = async (
   if (!allMerged) return { changes, all_merged: false };
 
   for (const change of live) {
-    for (const kind of RECORDED_KINDS[change.role] ?? []) {
+    const history = await listDataModelDeliveriesBySoftwareSystemRepoId(client, change.software_system_repo_id);
+    for (const kind of recordedKinds(hasHandWrittenCrud(history))) {
       const recorded = all.find((delivery) => delivery.kind === kind && delivery.software_system_repo_id === change.software_system_repo_id);
       if (recorded?.status === 'merged') continue;
       const row =

@@ -4,7 +4,7 @@ import type { SoftwareSystem } from '../../model/software-system';
 import type { SoftwareSystemRepo } from '../../model/software-system-repo';
 import { parseTemplateEnv } from '../../utils/github';
 import type { CanonicalDataClient } from '../canonical-data-client';
-import { allocateDispatcherPorts, buildDispatcherPlan, extractPorts, toKebabCase, type DispatcherPlan, type DispatcherPorts } from '../codegen';
+import { allocateDispatcherPorts, buildDispatcherPlan, dispatcherProjectId, extractPorts, type DispatcherPlan, type DispatcherPorts } from '../codegen';
 import { getDefaultBranchHead, getFileText, listTreePaths, type GithubRepoRef } from '../github';
 import { resolveRoleRepo } from './resolve-role-repos';
 
@@ -89,7 +89,7 @@ export const resolveDispatcherPlan = async (client: CanonicalDataClient, softwar
   const name = system.name.trim() || 'App';
   const repoName = (role: Parameters<typeof resolveRoleRepo>[1]): string | null => resolveRoleRepo(repos, role)?.name ?? null;
   return buildDispatcherPlan({
-    slug: toKebabCase(name.replace(/[^A-Za-z0-9\s_-]/g, ' ')) || 'app',
+    slug: dispatcherProjectId(name),
     name,
     description: system.description,
     repos: {

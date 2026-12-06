@@ -13,8 +13,12 @@ export type RenderedFile = {
   role: CodegenRole;
   path: string;
   content: string;
-  /** create = new file; update = merged into a file that already exists on the default branch. */
-  action: 'create' | 'update';
+  /**
+   * create = new file; update = merged into a file that already exists on the default branch;
+   * delete = a file the previously delivered version generated that this version no longer does
+   * (content is empty).
+   */
+  action: 'create' | 'update' | 'delete';
 };
 
 /** A convention check result for a rendered file. */

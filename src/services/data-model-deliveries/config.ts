@@ -45,3 +45,10 @@ export const readDeliveryKind = (value: unknown): DataModelDeliveryKind | null =
   if (value === undefined || value === null || value === '') return 'model';
   return DELIVERY_KINDS.find((kind) => kind === value) ?? null;
 };
+
+/**
+ * Kinds that are updated when a newer data-model version is approved after an earlier one merged:
+ * re-rendered from the templates against the repo, reviewed as a diff (with deletes for what the
+ * newer version no longer generates) and opened as a PR only after confirmation (ADR 015).
+ */
+export const isUpdatableKind = (kind: DataModelDeliveryKind): boolean => kind === 'crud' || WEB_ONLY.has(kind);

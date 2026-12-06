@@ -6,6 +6,7 @@ import { listDataModelProposalsBySoftwareSystemId } from '../../data/data-model-
 import { listTicketBuildAiExchanges } from '../../data/ticket-build-ai-exchanges';
 import { listTicketBuildsBySoftwareSystemId } from '../../data/ticket-builds';
 import { listTicketBuildCodePlansByBuildId } from '../../data/ticket-build-code-plans';
+import { processListChangeAiCalls } from '../data-model-changes/process-list-change-ai-calls';
 import { processListCodePlanAiCalls } from '../ticket-build-code-plans/process-list-code-plan-ai-calls';
 import type { AgentKind } from '../../model/agent-run';
 import type { AiCostCall, AiCostSource } from '../../model/ai-cost-call';
@@ -125,8 +126,31 @@ export const processListSoftwareSystemAiCalls = async (
       ),
     ),
     Promise.all(
-      runs.map(async (run) =>
-        (await listAiExchanges(client, run.id)).map(
+      runs.map(async (run) => [
+        // model_change runs record their edit and fix prompts in their own tables (ADR 014); older runs used ai_exchanges.
+        ...(run.agent === 'model_change'
+          ? (await processListChangeAiCalls(client, run.id)).map(
+              (call): AiCostCall => ({
+                id: call.exchange_id,
+                source: AGENT_SOURCE[run.agent],
+                source_id: run.id,
+                source_label: run.title,
+                delivery_id: run.delivery_id,
+                delivery_kind: run.delivery_id ? deliveryKinds.get(run.delivery_id) ?? null : null,
+                purpose: call.kind === 'edit' ? `edit · batch ${call.batch_index + 1}` : `fix · pass ${call.fix_pass}`,
+                model: call.model,
+                served_by_model: call.served_by_model,
+                status: call.status,
+                stop_reason: call.stop_reason,
+                input_tokens: call.input_tokens,
+                output_tokens: call.output_tokens,
+                duration_ms: call.duration_ms,
+                error: call.error,
+                created_at: call.created_at,
+              }),
+            )
+          : []),
+        ...(await listAiExchanges(client, run.id)).map(
           (exchange): AiCostCall => ({
             id: exchange.id,
             source: AGENT_SOURCE[run.agent],
@@ -146,7 +170,7 @@ export const processListSoftwareSystemAiCalls = async (
             created_at: exchange.created_at,
           }),
         ),
-      ),
+      ]),
     ),
   ]);
 

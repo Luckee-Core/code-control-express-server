@@ -130,6 +130,15 @@ const RULES: Record<string, Rule> = {
         : null,
     ),
 
+  // JSONB is allowed only in AI ledger tables (request output_schema, response parsed); elsewhere use
+  // typed columns and child tables (express ADR 016, convention dm.col.jsonb_limited).
+  jsonb_ai_ledger_only: ({ proposal }) =>
+    eachColumn(proposal, (table, column) =>
+      column.type === 'jsonb' && table.archetype !== 'ai_ledger'
+        ? 'JSONB is only allowed in ai_ledger tables; use typed columns or a child table'
+        : null,
+    ),
+
   fk_column_suffix_id: ({ proposal }) =>
     eachColumn(proposal, (_table, column) =>
       column.references_table && !column.name.endsWith('_id') ? 'Foreign key columns end in _id' : null,

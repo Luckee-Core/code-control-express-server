@@ -2,6 +2,7 @@ import type { ProposedTable } from '../../model/data-model-proposal';
 import type { CanonicalDataClient } from '../canonical-data-client';
 import type { CodegenRole, CodegenVocabulary } from '../codegen';
 import type { RepoHead } from '../data-model-deliveries/read-repo-render-state';
+import { buildRouteExposure } from '../data-model-deliveries/build-route-exposure';
 import { migrationPath, nextMigrationNumber } from './next-migration-number';
 import { patchModelFile } from './patch-model-file';
 import { renderChangeMigration } from './render-change-migration';
@@ -31,6 +32,10 @@ export const buildSharedFiles = async (input: {
   storageSource: RepoSource;
   roleSource: RepoSource;
   roleHead: RepoHead;
+  /** The repo's CRUD is hand-written (imported): new tables get their CRUD in this change (ADR 016). */
+  handWrittenCrud?: boolean;
+  /** Needed for the gateway route migration of hand-written repos (storage only). */
+  softwareSystemId?: string;
 }): Promise<SharedFiles> => {
   const { change, role } = input;
   const files: SharedFile[] = [];
@@ -84,6 +89,7 @@ export const buildSharedFiles = async (input: {
     vocabulary: input.vocabulary,
     version: change.to_version,
     head: input.roleHead,
+    handWrittenCrud: input.handWrittenCrud,
   });
   files.push(...rendered.files.filter((file) => !files.some((existing) => existing.path === file.path)));
   issues.push(...rendered.issues);
@@ -97,6 +103,18 @@ export const buildSharedFiles = async (input: {
     } else {
       migration = null;
     }
+  }
+  // Hand-written repos never get an API tab update, so storage's change PR also exposes the new tables'
+  // routes on the gateway and disables those of dropped tables (ADR 016).
+  if (role === 'storage' && input.handWrittenCrud && input.softwareSystemId) {
+    const exposure = await buildRouteExposure(input.client, {
+      softwareSystemId: input.softwareSystemId,
+      version: change.to_version,
+      added,
+      removed: change.tables.flatMap((table) => (table.kind === 'dropped' ? [table.table] : [])),
+      existingPaths: [...input.storageSource.files.keys(), ...files.map((file) => file.path)],
+    });
+    if (exposure) files.push({ path: exposure.path, content: exposure.sql, reason: 'gateway routes (new and dropped tables)' });
   }
   return { files, migration_path: migration, issues };
 };

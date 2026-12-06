@@ -73,7 +73,10 @@ const runStep = async (client: CanonicalDataClient, run: SystemBuildRun, step: S
   }
 
   if (delivered.length === 0) {
-    const note = 'No repo for this tab.';
+    // Repos with hand-written CRUD come back without a delivery: Data model changes update them (ADR 016).
+    const note = targets.some((target) => target.managed_by === 'change')
+      ? 'Hand-written (imported) data access: updated by Data model changes.'
+      : 'No repo for this tab.';
     await updateSystemBuildRunStep(client, step.id, { status: 'skipped', note, finished_at: now() });
     await recordSystemBuildEvent(client, { run_id: run.id, step_id: step.id, kind: step.kind, event_type: 'step_skipped', message: `${tab}: ${note}` });
     return { result: 'skipped' };

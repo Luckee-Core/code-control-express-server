@@ -131,6 +131,6 @@ export type TemplateSource = {
 export type CodegenRepoState = {
   /** Every path on the default branch; null when unknown (all writes count as create). */
   paths: Set<string> | null;
-  /** Contents of the files the manifest merges into (null = missing). */
+  /** Contents of the files the manifest merges into, and for an update its if_missing files (null = missing). */
   files: Record<string, string | null>;
 };

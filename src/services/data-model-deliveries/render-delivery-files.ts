@@ -1,6 +1,7 @@
 import type { DataModelDeliveryKind } from '../../model/data-model-delivery';
 import type { CanonicalDataClient } from '../canonical-data-client';
-import { renderForRepo, type CodegenRole, type RenderForRepoResult, type TemplatePin } from '../codegen';
+import type { DataModelProposalContent } from '../../model/data-model-proposal';
+import { crudRouteEndpoints, renderForRepo, type CodegenRole, type CodegenVocabulary, type RenderForRepoResult, type TemplatePin } from '../codegen';
 import type { DeliveryInputs } from './load-delivery-inputs';
 import type { RepoHead } from './read-repo-render-state';
 import { resolveDispatcherPlan } from './resolve-dispatcher-plan';
@@ -18,6 +19,8 @@ export const renderDeliveryFiles = async (input: {
   inputs: DeliveryInputs;
   head: RepoHead;
   template?: TemplatePin;
+  /** An update: the version last delivered for this kind (deletes and unwiring of what it no longer has). */
+  baseline?: { content: DataModelProposalContent; vocabulary: CodegenVocabulary; version: number };
 }): Promise<RenderForRepoResult> => {
   if (input.kind === 'change') {
     throw new Error('Change deliveries are not rendered from templates (data-model-changes builds their files)');
@@ -36,6 +39,17 @@ export const renderDeliveryFiles = async (input: {
     head: { ref: input.head.ref, base_sha: input.head.base_sha },
     template: input.template,
     app: input.inputs.app,
-    dispatcher: input.kind === 'dispatcher' ? input.inputs.dispatcher : null,
+    // The dispatcher exposes the storage trio plus every table's generated API routes (express ADR 015).
+    dispatcher:
+      input.kind === 'dispatcher' && input.inputs.dispatcher
+        ? {
+            ...input.inputs.dispatcher,
+            endpoints: [
+              ...input.inputs.dispatcher.endpoints.filter((endpoint) => !endpoint.path.startsWith('/api/data/')),
+              ...crudRouteEndpoints(input.inputs.dispatcher.project_id, input.inputs.dispatcher.service_ids.api, input.inputs.content.tables),
+            ],
+          }
+        : null,
+    baseline: input.baseline,
   });
 };

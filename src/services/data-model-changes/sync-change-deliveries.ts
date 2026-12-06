@@ -3,17 +3,20 @@ import type { DataModelDelivery, DataModelDeliveryKind } from '../../model/data-
 import type { CanonicalDataClient } from '../canonical-data-client';
 import { syncDeliveryPullRequest } from '../data-model-deliveries/sync-delivery-pull-request';
 
-/** Kinds a merged change counts as, per role: the version's models everywhere, its data access in storage/express. */
+/**
+ * Kinds a merged change counts as, per role: the version's models. Data access is not recorded: the
+ * API tab offers it as an update from the version it last delivered (ADR 015).
+ */
 const RECORDED_KINDS: Record<string, DataModelDeliveryKind[]> = {
-  storage: ['model', 'crud'],
-  express: ['model', 'crud'],
+  storage: ['model'],
+  express: ['model'],
   web: ['model'],
 };
 
 /**
  * Refreshes the PR state of a proposal's change deliveries. Once every one is merged, records the
- * version as delivered (kind model, and crud for storage/express) with delivery_source 'change', so it
- * becomes the next baseline and the Dispatcher/page tabs see it. Returns the refreshed change rows.
+ * version as delivered (kind model) with delivery_source 'change', so it becomes the next baseline and
+ * the API, Dispatcher and page tabs see it. Returns the refreshed change rows.
  */
 export const syncChangeDeliveries = async (
   client: CanonicalDataClient,

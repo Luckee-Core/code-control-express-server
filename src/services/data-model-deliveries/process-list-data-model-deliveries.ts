@@ -6,6 +6,7 @@ import type { DataModelDeliveryKind } from '../../model/data-model-delivery';
 import type { CanonicalDataClient } from '../canonical-data-client';
 import { ProposalRequestError } from '../data-model-proposals/proposal-request-error';
 import { deliveryRolesForKind } from './config';
+import { findKindBaseline, toUpdateFrom } from './find-kind-baseline';
 import { ensureGatewayRepoLinked } from './resolve-dispatcher-plan';
 import { resolveRoleRepo } from './resolve-role-repos';
 import { syncChangeDeliveries } from '../data-model-changes/sync-change-deliveries';
@@ -42,9 +43,12 @@ export const processListDataModelDeliveries = async (
   const deliveries = await Promise.all(
     stored.filter((delivery) => (delivery.kind ?? 'model') === kind).map((delivery) => syncDeliveryPullRequest(client, delivery)),
   );
-  return deliveryRolesForKind(kind).map((role) => {
-    const repo = resolveRoleRepo(repos, role);
-    const delivery = deliveries.find((item) => item.role === role && (!repo || item.software_system_repo_id === repo.id)) ?? null;
-    return { role, repo, delivery };
-  });
+  return Promise.all(
+    deliveryRolesForKind(kind).map(async (role) => {
+      const repo = resolveRoleRepo(repos, role);
+      const delivery = deliveries.find((item) => item.role === role && (!repo || item.software_system_repo_id === repo.id)) ?? null;
+      const baseline = repo ? await findKindBaseline(client, { repoId: repo.id, kind, proposal }) : null;
+      return { role, repo, delivery, update_from: toUpdateFrom(baseline) };
+    }),
+  );
 };

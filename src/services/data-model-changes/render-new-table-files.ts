@@ -4,14 +4,11 @@ import { renderForRepo, type CodegenRole, type CodegenVocabulary } from '../code
 import type { RepoHead } from '../data-model-deliveries/read-repo-render-state';
 import type { ChangeIssue, SharedFile } from './types';
 
-/** Roles that get CRUD for new tables (same as a codegen API delivery). */
-const CRUD_ROLES: ReadonlySet<CodegenRole> = new Set(['storage', 'express', 'web']);
-
 /**
  * Codegen files for tables the change adds, rendered for these tables only: their CREATE TABLE
- * migration (storage), model files and barrel/seed wiring (kind model), and their data access (kind
- * crud). Existing tables are never re-rendered. Wiring that cannot find its anchor becomes an issue
- * for the agent to finish by hand.
+ * migration (storage) and model files with barrel/seed wiring (kind model). Their data access comes
+ * from the API tab's update once the change merges (ADR 015). Existing tables are never re-rendered.
+ * Wiring that cannot find its anchor becomes an issue for the agent to finish by hand.
  */
 export const renderNewTableFiles = async (input: {
   client: CanonicalDataClient;
@@ -26,7 +23,7 @@ export const renderNewTableFiles = async (input: {
   const content: DataModelProposalContent = { summary: '', tables: input.tables, excluded: [], open_questions: [] };
   const files: SharedFile[] = [];
   const issues: ChangeIssue[] = [];
-  for (const kind of ['model', ...(CRUD_ROLES.has(input.role) ? ['crud' as const] : [])] as const) {
+  for (const kind of ['model'] as const) {
     const result = await renderForRepo({
       client: input.client,
       kind,

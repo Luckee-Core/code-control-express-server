@@ -101,7 +101,7 @@ export const buildPullRequestBody = (input: {
         ]),
     '',
     `### Files (${files.length})`,
-    ...files.map((file) => `- ${file.action === 'create' ? 'add' : 'update'} \`${file.path}\``),
+    ...files.map((file) => `- ${file.action === 'create' ? 'add' : file.action === 'delete' ? 'delete' : 'update'} \`${file.path}\``),
     '',
     ROLE_NOTE[kind][role] ?? '',
     '',

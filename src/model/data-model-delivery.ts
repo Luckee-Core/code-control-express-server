@@ -15,7 +15,8 @@ export type DataModelDeliverySource = 'pr' | 'import' | 'change';
 /** One file written by a delivery. */
 export type DataModelDeliveryFile = {
   path: string;
-  action: 'create' | 'update';
+  /** delete = a file the previous version generated that this one no longer does (an update). */
+  action: 'create' | 'update' | 'delete';
 };
 
 /** Row in data_model_deliveries: the PR opened for one approved proposal in one repo. */

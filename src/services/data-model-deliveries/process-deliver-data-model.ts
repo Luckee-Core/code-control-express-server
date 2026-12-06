@@ -25,13 +25,47 @@ import { ProposalRequestError } from '../data-model-proposals/proposal-request-e
 import { buildPullRequestBody } from './build-pull-request-body';
 import { publishPreviewImage } from './publish-preview-image';
 import { deliveryBranchName, deliveryRolesForKind, isRedeliverableKind } from './config';
+import { findKindBaseline, toUpdateFrom } from './find-kind-baseline';
+import { renderUpdateFiles } from './render-update-files';
 import { loadDeliveryInputs, type DeliveryInputs } from './load-delivery-inputs';
 import { readRepoHead } from './read-repo-render-state';
 import { renderDeliveryFiles } from './render-delivery-files';
 import { ensureGatewayRepoLinked, resolveDispatcherPlan, saveDispatcherPorts } from './resolve-dispatcher-plan';
 import { resolveRoleRepo } from './resolve-role-repos';
 import { syncDeliveryPullRequest } from './sync-delivery-pull-request';
-import type { DeliveryProgressEvent, DeliveryProgressListener, DeliveryTarget } from './types';
+import type { DeliveryProgressEvent, DeliveryProgressListener, DeliveryTarget, DeliveryUpdate } from './types';
+
+const UPDATE_LABEL: Partial<Record<DataModelDeliveryKind, string>> = {
+  crud: 'Data access',
+  layout: 'App layout',
+  list: 'List pages',
+  detail: 'Detail pages',
+  dashboard: 'Dashboard',
+};
+
+const describeUpdate = (update: DeliveryUpdate): string => {
+  const parts = [
+    update.added_tables.length > 0 ? `+${update.added_tables.length} table${update.added_tables.length === 1 ? '' : 's'}` : '',
+    update.removed_tables.length > 0 ? `-${update.removed_tables.length} table${update.removed_tables.length === 1 ? '' : 's'}` : '',
+  ].filter(Boolean);
+  return parts.length > 0 ? ` (${parts.join(', ')})` : '';
+};
+
+/** The top of an update PR's body: versions, tables added and removed, and file counts. */
+const buildUpdateSummary = (update: DeliveryUpdate, files: Array<{ action: string }>): string => {
+  const count = (action: string) => files.filter((file) => file.action === action).length;
+  return [
+    `## Update from data model v${update.from_version} to v${update.to_version}`,
+    '',
+    `Regenerated from the templates and compared with the default branch: ${count('create')} added, ${count('update')} changed, ${count('delete')} deleted.`,
+    update.added_tables.length > 0 ? `- Tables added: ${update.added_tables.map((name) => `\`${name}\``).join(', ')}` : '',
+    update.removed_tables.length > 0
+      ? `- Tables removed: ${update.removed_tables.map((name) => `\`${name}\``).join(', ')} (their generated files are deleted and their wiring removed)`
+      : '',
+  ]
+    .filter((line, index) => index < 3 || line)
+    .join('\n');
+};
 
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
@@ -136,6 +170,7 @@ const deliverToRepo = async (
       );
     }
 
+    const baseline = await findKindBaseline(client, { repoId: repo.id, kind, proposal, history });
     const snapshot = await readRepoHead(repo);
     if (kind === 'crud') {
       // CRUD files import the models: every table's model file must already be on the default branch.
@@ -148,7 +183,25 @@ const deliverToRepo = async (
       }
     }
     await report('rendering');
-    const { files, findings, template, preview } = await renderDeliveryFiles({ client, kind, role, inputs, head: snapshot });
+    const rendered = baseline
+      ? await renderUpdateFiles({ client, kind, role, inputs, head: snapshot, baseline })
+      : { ...(await renderDeliveryFiles({ client, kind, role, inputs, head: snapshot })), update: null };
+    const { files, findings, template, preview, update } = rendered;
+    if (update && files.length === 0) {
+      // Nothing in this repo differs from what v(from) generated: this version of the kind is already in place.
+      console.log('⏭️ [data-model-deliveries] Update changes nothing', { repo: repo.name, kind, from: update.from_version });
+      return (
+        (await updateDataModelDelivery(client, delivery.id, {
+          status: 'merged',
+          base_branch: snapshot.base_branch,
+          commit_sha: snapshot.base_sha,
+          files: [],
+          error: `Nothing to change: ${repo.name} already matches v${update.to_version} (updated from v${update.from_version}).`,
+          template_repo: template.repo,
+          template_sha: template.sha,
+        })) ?? delivery
+      );
+    }
     const errors = findings.filter((finding) => finding.severity === 'error');
     if (errors.length > 0) {
       return fail(`Rendered files break ${errors.length} MUST/NEVER rules: ${errors.map((finding) => `${finding.path} (${finding.convention_key})`).join('; ')}`);
@@ -168,14 +221,15 @@ const deliverToRepo = async (
             : kind === 'dispatcher'
               ? `Project dispatcher v${proposal.version}: ${role === 'gateway' ? `register ${inputs.dispatcher?.project_id ?? 'the project'} on the main gateway` : role === 'storage' ? 'exposed endpoint catalog seed' : role === 'dispatcher-web' ? 'dispatcher web' : 'loopback dispatcher for storage and API'}`
             : `App layout v${proposal.version}: sidebar, breadcrumbs and routes`;
+    const prTitle = update ? `${UPDATE_LABEL[kind] ?? kind} update v${update.from_version} → v${update.to_version}${describeUpdate(update)}` : title;
     await report('committing', { files: files.length });
     console.log('🚀 [data-model-deliveries] Committing', { repo: snapshot.full_name, branch, files: files.length });
     const commitSha = await commitFilesToBranch({
       ref: snapshot.ref,
       baseSha: snapshot.base_sha,
       branch,
-      message: `${title}\n\nGenerated by Code Control from approved data model v${proposal.version}.`,
-      files: files.map((file) => ({ path: file.path, content: file.content })),
+      message: `${prTitle}\n\nGenerated by Code Control from approved data model v${proposal.version}.`,
+      files: files.map((file) => ({ path: file.path, content: file.action === 'delete' ? null : file.content })),
     });
 
     await report('opening_pr', { files: files.length });
@@ -187,7 +241,8 @@ const deliverToRepo = async (
       name: `${kind}-v${proposal.version}`,
       commitSha,
     });
-    const body = buildPullRequestBody({ kind, proposal, content, role, files, previewImageUrl, dispatcher: inputs.dispatcher ?? null });
+    const generatedBody = buildPullRequestBody({ kind, proposal, content, role, files, previewImageUrl, dispatcher: inputs.dispatcher ?? null });
+    const body = update ? `${buildUpdateSummary(update, files)}\n\n${generatedBody}` : generatedBody;
     const existing = await findOpenPullRequest(snapshot.ref, branch);
     if (existing && previewImageUrl) {
       // Re-render: refresh the body so the screenshot matches the new commit.
@@ -201,7 +256,7 @@ const deliverToRepo = async (
         ref: snapshot.ref,
         head: branch,
         base: snapshot.base_branch,
-        title,
+        title: prTitle,
         body,
       }));
     console.log('✅ [data-model-deliveries] PR ready', { repo: snapshot.full_name, pr: pullRequest.html_url });
@@ -209,9 +264,10 @@ const deliverToRepo = async (
     // Rule errors already stopped delivery above, so a PR reaching here passed every MUST/NEVER check.
     let status: DataModelDelivery['status'] = 'opened';
     let note: string | null = null;
-    if (autoMerge) {
+    // An update is opened for review only: it is merged by hand (ADR 015).
+    if (autoMerge && !update) {
       await report('merging', { files: files.length, pr_url: pullRequest.html_url, pr_number: pullRequest.number });
-      const merged = await mergePullRequest({ ref: snapshot.ref, number: pullRequest.number, title });
+      const merged = await mergePullRequest({ ref: snapshot.ref, number: pullRequest.number, title: prTitle });
       if (merged.ok) {
         status = 'merged';
         await deleteBranch(snapshot.ref, branch);
@@ -307,11 +363,18 @@ export const processDeliverDataModel = async (
     return delivery;
   };
 
+  const target = async (role: CodegenRole, repo: SoftwareSystemRepo | null, delivery: DataModelDelivery | null): Promise<DeliveryTarget> => ({
+    role,
+    repo,
+    delivery,
+    update_from: repo ? toUpdateFrom(await findKindBaseline(client, { repoId: repo.id, kind: input.kind, proposal: inputs.proposal })) : null,
+  });
+
   const targets: DeliveryTarget[] = [];
   for (const role of roles) {
     const repo = resolveRoleRepo(repos, role);
     if (!repo) {
-      targets.push({ role, repo, delivery: null });
+      targets.push(await target(role, repo, null));
       continue;
     }
     await reporter(role, repo)('checking');
@@ -321,16 +384,16 @@ export const processDeliverDataModel = async (
     const merged = synced?.status === 'merged' ? synced : null;
     if (merged && isRedeliverableKind(input.kind) && (await hasNewFiles(client, inputs, input.kind, role, repo))) {
       // Layout and list pages grow with the repo (routes, links and pages for new tables): deliver again.
-      targets.push({ role, repo, delivery: await deliver(role, repo) });
+      targets.push(await target(role, repo, await deliver(role, repo)));
       continue;
     }
     if (merged) {
       console.log('⏭️ [data-model-deliveries] Already merged, skipping', { repo: repo.name, pr: merged.pr_number });
       await reporter(role, repo)('unchanged', { files: merged.files?.length ?? null, pr_url: merged.pr_url || null, pr_number: merged.pr_number });
-      targets.push({ role, repo, delivery: merged });
+      targets.push(await target(role, repo, merged));
       continue;
     }
-    targets.push({ role, repo, delivery: await deliver(role, repo) });
+    targets.push(await target(role, repo, await deliver(role, repo)));
   }
   return targets;
 };

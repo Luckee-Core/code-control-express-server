@@ -1,6 +1,7 @@
 import type { DataModelDeliveryKind } from '../../model/data-model-delivery';
 import type { CanonicalDataClient } from '../canonical-data-client';
-import { renderForRepo, type CodegenRole, type RenderForRepoResult, type TemplatePin } from '../codegen';
+import type { DataModelProposalContent } from '../../model/data-model-proposal';
+import { renderForRepo, type CodegenRole, type CodegenVocabulary, type RenderForRepoResult, type TemplatePin } from '../codegen';
 import type { DeliveryInputs } from './load-delivery-inputs';
 import type { RepoHead } from './read-repo-render-state';
 import { resolveDispatcherPlan } from './resolve-dispatcher-plan';
@@ -18,6 +19,8 @@ export const renderDeliveryFiles = async (input: {
   inputs: DeliveryInputs;
   head: RepoHead;
   template?: TemplatePin;
+  /** An update: the version last delivered for this kind (deletes and unwiring of what it no longer has). */
+  baseline?: { content: DataModelProposalContent; vocabulary: CodegenVocabulary; version: number };
 }): Promise<RenderForRepoResult> => {
   if (input.kind === 'change') {
     throw new Error('Change deliveries are not rendered from templates (data-model-changes builds their files)');
@@ -37,5 +40,6 @@ export const renderDeliveryFiles = async (input: {
     template: input.template,
     app: input.inputs.app,
     dispatcher: input.kind === 'dispatcher' ? input.inputs.dispatcher : null,
+    baseline: input.baseline,
   });
 };

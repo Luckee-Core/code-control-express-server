@@ -10,7 +10,7 @@ import type { DataModelDelivery, DataModelDeliveryKind } from '../../model/data-
 import type { SoftwareSystemRepo } from '../../model/software-system-repo';
 import { parseGithubRepoUrl } from '../../utils/parse-github-repo-url';
 import type { CanonicalDataClient } from '../canonical-data-client';
-import type { CodegenRole } from '../codegen';
+import { crudRouteEndpoints, type CodegenRole } from '../codegen';
 import {
   commitFilesToBranch,
   createPullRequest,
@@ -25,13 +25,15 @@ import { ProposalRequestError } from '../data-model-proposals/proposal-request-e
 import { buildPullRequestBody } from './build-pull-request-body';
 import { publishPreviewImage } from './publish-preview-image';
 import { deliveryBranchName, deliveryRolesForKind, isRedeliverableKind } from './config';
-import { findKindBaseline, toUpdateFrom } from './find-kind-baseline';
+import { findKindBaseline } from './find-kind-baseline';
+import { hasHandWrittenCrud } from './has-hand-written-crud';
 import { renderUpdateFiles } from './render-update-files';
 import { loadDeliveryInputs, type DeliveryInputs } from './load-delivery-inputs';
 import { readRepoHead } from './read-repo-render-state';
 import { renderDeliveryFiles } from './render-delivery-files';
 import { ensureGatewayRepoLinked, resolveDispatcherPlan, saveDispatcherPorts } from './resolve-dispatcher-plan';
 import { resolveRoleRepo } from './resolve-role-repos';
+import { HAND_WRITTEN_CRUD_MESSAGE, resolveTargetState } from './resolve-target-state';
 import { syncDeliveryPullRequest } from './sync-delivery-pull-request';
 import type { DeliveryProgressEvent, DeliveryProgressListener, DeliveryTarget, DeliveryUpdate } from './types';
 
@@ -61,6 +63,9 @@ const buildUpdateSummary = (update: DeliveryUpdate, files: Array<{ action: strin
     update.added_tables.length > 0 ? `- Tables added: ${update.added_tables.map((name) => `\`${name}\``).join(', ')}` : '',
     update.removed_tables.length > 0
       ? `- Tables removed: ${update.removed_tables.map((name) => `\`${name}\``).join(', ')} (their generated files are deleted and their wiring removed)`
+      : '',
+    update.exposed_routes > 0 || update.retired_routes > 0
+      ? `- Gateway: ${update.exposed_routes} API route(s) exposed, ${update.retired_routes} disabled (dispatcher_exposed_endpoints migration). Run storage migrations after merging.`
       : '',
   ]
     .filter((line, index) => index < 3 || line)
@@ -340,7 +345,9 @@ export const processDeliverDataModel = async (
     // The main gateway repo is shared: tag it on this system so its PR has a target row.
     const system = await getSoftwareSystemById(client, inputs.proposal.software_system_id);
     if (system) repos = await ensureGatewayRepoLinked(client, system, repos);
-    inputs.dispatcher = await resolveDispatcherPlan(client, inputs.proposal.software_system_id);
+    const plan = await resolveDispatcherPlan(client, inputs.proposal.software_system_id);
+    // Every table's generated API routes are exposed too, so the PR body lists what the seed writes (ADR 015).
+    inputs.dispatcher = { ...plan, endpoints: [...plan.endpoints, ...crudRouteEndpoints(plan.project_id, plan.service_ids.api, inputs.content.tables)] };
     // Keep the ports once anything is delivered, so every repo and later deliveries agree.
     if (inputs.dispatcher.problems.length === 0) await saveDispatcherPorts(client, inputs.proposal.software_system_id, inputs.dispatcher);
   }
@@ -363,12 +370,10 @@ export const processDeliverDataModel = async (
     return delivery;
   };
 
-  const target = async (role: CodegenRole, repo: SoftwareSystemRepo | null, delivery: DataModelDelivery | null): Promise<DeliveryTarget> => ({
-    role,
-    repo,
-    delivery,
-    update_from: repo ? toUpdateFrom(await findKindBaseline(client, { repoId: repo.id, kind: input.kind, proposal: inputs.proposal })) : null,
-  });
+  const target = async (role: CodegenRole, repo: SoftwareSystemRepo | null, delivery: DataModelDelivery | null): Promise<DeliveryTarget> => {
+    const state = repo ? await resolveTargetState(client, { repoId: repo.id, kind: input.kind, proposal: inputs.proposal }) : null;
+    return { role, repo, delivery, update_from: state?.update_from ?? null, managed_by: state?.managed_by ?? null };
+  };
 
   const targets: DeliveryTarget[] = [];
   for (const role of roles) {
@@ -385,6 +390,14 @@ export const processDeliverDataModel = async (
     if (merged && isRedeliverableKind(input.kind) && (await hasNewFiles(client, inputs, input.kind, role, repo))) {
       // Layout and list pages grow with the repo (routes, links and pages for new tables): deliver again.
       targets.push(await target(role, repo, await deliver(role, repo)));
+      continue;
+    }
+    if (!merged && input.kind === 'crud' && hasHandWrittenCrud(await listDataModelDeliveriesBySoftwareSystemRepoId(client, repo.id))) {
+      // Hand-written (imported) data access: Data model changes write and record its CRUD (ADR 016).
+      if (input.roles?.length === 1) throw new ProposalRequestError(409, HAND_WRITTEN_CRUD_MESSAGE);
+      console.log('⏭️ [data-model-deliveries] Hand-written CRUD, skipping', { repo: repo.name });
+      await reporter(role, repo)('unchanged', { files: null, pr_url: null, pr_number: null });
+      targets.push(await target(role, repo, null));
       continue;
     }
     if (merged) {

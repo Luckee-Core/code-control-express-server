@@ -21,6 +21,7 @@ ADRs for the **Code Control Express Server**.
 13. [013 – Ticket build code plans](./013-ticket-build-code-plans.md) — exhaustive versioned code plan (create and revise prompts, one AI table trio each) → agents that compare the plan with the code and implement it; supersedes the plan step of 011.
 14. [014 – Data model changes](./014-data-model-changes.md) — delivered version vs approved version → change set, deterministic migration and patched models, impact scan, one reviewed agent PR per repo.
 15. [015 – Generated code updates](./015-generated-code-updates.md) — API and page tabs on a newer version: baseline per repo and tab, render only what changes (deletes and unwiring for removed tables), diff review, confirmed PR, never auto-merged.
+16. [016 – Hand-written CRUD lineage](./016-hand-written-crud-lineage.md) — imported repos keep their CRUD (API tab managed by Data model changes), change agent edit/fix AI trios, JSONB only in AI ledger tables.
 
 ## How to use
 

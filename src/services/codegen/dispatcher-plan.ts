@@ -4,6 +4,8 @@
  * Pure data logic; the code shape lives in the template repos.
  */
 
+import { toKebabCase } from './naming';
+
 export type DispatcherPorts = { dispatcher: number; storage: number; api: number; web: number };
 
 export type DispatcherEndpoint = {
@@ -40,6 +42,10 @@ export type DispatcherPlan = {
   /** What blocks delivery (missing repos, STUDIO_REPOS_ROOT unset); empty when ready. */
   problems: string[];
 };
+
+/** Gateway catalog project id of a software system: its name as a slug (shared by the plan and route seeds). */
+export const dispatcherProjectId = (systemName: string): string =>
+  toKebabCase((systemName.trim() || 'App').replace(/[^A-Za-z0-9\s_-]/g, ' ')) || 'app';
 
 /** First port Code Control assigns; existing studio projects sit below it. */
 export const DISPATCHER_PORT_BASE = 3200;

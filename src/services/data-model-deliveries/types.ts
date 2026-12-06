@@ -10,6 +10,8 @@ export type DeliveryTarget = {
   delivery: DataModelDelivery | null;
   /** Updatable kinds: the older version this repo merged for the kind, so this version is an update (ADR 015). */
   update_from: { proposal_id: string; version: number } | null;
+  /** 'change' when this repo's CRUD is hand-written (imported): Data model changes keep it current, not this tab (ADR 016). */
+  managed_by: 'change' | null;
 };
 
 /** What an update changes between the version a repo has for a kind and the approved one. */
@@ -19,6 +21,9 @@ export type DeliveryUpdate = {
   to_version: number;
   added_tables: string[];
   removed_tables: string[];
+  /** Storage API update: gateway routes exposed for new tables and disabled for removed ones. */
+  exposed_routes: number;
+  retired_routes: number;
 };
 
 /** A file an update writes or deletes, with what main has now (null for a new file). */

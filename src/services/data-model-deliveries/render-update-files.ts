@@ -1,7 +1,8 @@
 import type { DataModelDeliveryKind } from '../../model/data-model-delivery';
 import type { CanonicalDataClient } from '../canonical-data-client';
 import type { CodegenRole, RenderForRepoResult } from '../codegen';
-import { getFileText } from '../github';
+import { getFileText, listTreePaths } from '../github';
+import { buildRouteExposure } from './build-route-exposure';
 import type { KindBaseline } from './find-kind-baseline';
 import { loadDeliveryInputs, type DeliveryInputs } from './load-delivery-inputs';
 import type { RepoHead } from './read-repo-render-state';
@@ -42,6 +43,21 @@ export const renderUpdateFiles = async (input: {
   const files = withPrevious.filter((file): file is UpdateFile => file !== null);
   const kept = new Set(input.inputs.content.tables.map((table) => table.name));
   const before = new Set(from.content.tables.map((table) => table.name));
+  // Storage's API update also exposes new tables' routes on the gateway and retires removed ones (ADR 015).
+  let routes = { exposed: 0, retired: 0 };
+  if (input.kind === 'crud' && input.role === 'storage') {
+    const exposure = await buildRouteExposure(input.client, {
+      softwareSystemId: input.inputs.proposal.software_system_id,
+      version: input.inputs.proposal.version,
+      added: input.inputs.content.tables.filter((table) => !before.has(table.name)),
+      removed: from.content.tables.filter((table) => !kept.has(table.name)),
+      existingPaths: [...(await listTreePaths(input.head.ref, input.head.base_sha)), ...files.map((file) => file.path)],
+    });
+    if (exposure) {
+      files.push({ role: input.role, path: exposure.path, content: exposure.sql, action: 'create', previous_content: null });
+      routes = { exposed: exposure.exposed, retired: exposure.retired };
+    }
+  }
   return {
     ...rendered,
     files,
@@ -52,6 +68,8 @@ export const renderUpdateFiles = async (input: {
       to_version: input.inputs.proposal.version,
       added_tables: [...kept].filter((name) => !before.has(name)),
       removed_tables: [...before].filter((name) => !kept.has(name)),
+      exposed_routes: routes.exposed,
+      retired_routes: routes.retired,
     },
   };
 };

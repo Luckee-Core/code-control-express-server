@@ -25,7 +25,11 @@ POST /api/data/data-model-deliveries { proposal_id, kind, roles }   opens the up
   - **if_missing files** the repo still has exactly as the baseline renders them are regenerated when the new version renders them differently; edited ones get a warning and stay.
 - **Review before PR:** the preview lists only changed files (A / M / D) with diffs against main and the findings. Open PR asks for confirmation. An update PR is never auto-merged. An update that changes nothing is recorded as merged with a note ("Nothing to change"), so later tabs' prerequisites pass.
 - **PR:** branch as for Deliver; title `<Tab> update vX → vY (+n tables, -m tables)`; the body starts with the update summary.
-- **Data access belongs to the API tab:** a merged data model change records only `model` (ADR 014). The API tab then offers v(N) as an update, which also generates CRUD for new tables.
+- **Data access belongs to the API tab:** a merged data model change records only `model` (ADR 014). The API tab then offers v(N) as an update, which also generates CRUD for new tables. Exception: repos with hand-written (imported) CRUD are `managed_by: 'change'` and never updated here (ADR 016).
+- **Gateway exposure:** the generated API routes (`GET`/`POST /api/data/{folder}`, `GET`/`PATCH`/`DELETE /api/data/{folder}/:id`, `codegen/crud-route-endpoints.ts`) are catalog rows for `{project}-api`.
+  - A project's Dispatcher delivery seeds them for every table, next to the storage trio.
+  - The storage repo's API update adds `migrations/NNN_expose_api_routes_vN.sql` (`build-route-exposure`, `render-route-exposure-migration`) when tables were added or removed and the project has a dispatcher (`dispatcher_port` set): new rows `ON CONFLICT (project_id, method, path) DO UPDATE SET enabled = true`, removed tables' rows `enabled = false`, never deleted. The update summary, PR body and preview bar count the routes exposed and disabled.
+  - The project id is `dispatcherProjectId(system name)`, shared with the dispatcher plan.
 
 ## Consequences
 

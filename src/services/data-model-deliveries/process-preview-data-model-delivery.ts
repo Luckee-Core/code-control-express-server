@@ -5,10 +5,10 @@ import type { CodegenRole } from '../codegen';
 import { ProposalRequestError } from '../data-model-proposals/proposal-request-error';
 import { loadDeliveryInputs } from './load-delivery-inputs';
 import { readRepoHead } from './read-repo-render-state';
-import { findKindBaseline } from './find-kind-baseline';
 import { renderDeliveryFiles } from './render-delivery-files';
 import { renderUpdateFiles } from './render-update-files';
 import { resolveRoleRepo } from './resolve-role-repos';
+import { HAND_WRITTEN_CRUD_MESSAGE, resolveTargetState } from './resolve-target-state';
 import type { DeliveryPreview } from './types';
 
 /**
@@ -26,8 +26,12 @@ export const processPreviewDataModelDelivery = async (
   if (!repo) {
     throw new ProposalRequestError(409, `This project has no ${input.role} repo yet`);
   }
+  const state = await resolveTargetState(client, { repoId: repo.id, kind: input.kind, proposal: inputs.proposal });
+  if (state.managed_by === 'change') {
+    throw new ProposalRequestError(409, HAND_WRITTEN_CRUD_MESSAGE);
+  }
   const head = await readRepoHead(repo);
-  const baseline = await findKindBaseline(client, { repoId: repo.id, kind: input.kind, proposal: inputs.proposal });
+  const baseline = state.baseline;
   if (baseline) {
     // An update: only what changes against main, with each file's current content for the diff.
     const { files, findings, template, update } = await renderUpdateFiles({ client, kind: input.kind, role: input.role, inputs, head, baseline });

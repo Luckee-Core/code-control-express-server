@@ -1,8 +1,7 @@
 import { updateAgentRun } from '../../data/agent-runs';
-import { getDataModelDeliveryById } from '../../data/data-model-deliveries';
+import { getDataModelDeliveryById, listDataModelDeliveriesBySoftwareSystemRepoId } from '../../data/data-model-deliveries';
 import { replacePrAgentEdits } from '../../data/pr-agent-edits';
 import type { AgentRun, AgentRunFinding } from '../../model/agent-run';
-import { callAgentAi } from '../agent-runs/call-agent-ai';
 import { checkEditedFiles } from '../agent-runs/check-edited-files';
 import { keepTrailingNewline } from '../agent-runs/file-text';
 import { findDanglingImports } from '../agent-runs/find-dangling-imports';
@@ -10,6 +9,7 @@ import { loadFileChecks } from '../agent-runs/load-file-checks';
 import { loadRoleConventionsText } from '../agent-runs/load-role-conventions';
 import type { CanonicalDataClient } from '../canonical-data-client';
 import type { CodegenRole } from '../codegen';
+import { hasHandWrittenCrud } from '../data-model-deliveries/has-hand-written-crud';
 import { readRepoHead } from '../data-model-deliveries/read-repo-render-state';
 import { resolveRoleRepo } from '../data-model-deliveries/resolve-role-repos';
 import { loadPreviousVersions } from '../pr-agent/run-pr-agent';
@@ -22,7 +22,9 @@ import {
   type ModelChangeAnswer,
 } from './build-model-change-prompt';
 import { buildSharedFiles } from './build-shared-files';
-import { MAX_FIX_PASSES, MODEL_CHANGE_CONFIG_KEY } from './config';
+import { callChangeEditAi } from './call-change-edit-ai';
+import { callChangeFixAi } from './call-change-fix-ai';
+import { MAX_FIX_PASSES } from './config';
 import { findLeftoverReferences } from './find-leftover-references';
 import { loadChangeContext } from './load-change-context';
 import { readRepoSource } from './read-repo-source';
@@ -75,6 +77,8 @@ export const runModelChangeAgent = async (client: CanonicalDataClient, run: Agen
     storageSource,
     roleSource,
     roleHead,
+    handWrittenCrud: hasHandWrittenCrud(await listDataModelDeliveriesBySoftwareSystemRepoId(client, roleRepo.id)),
+    softwareSystemId: delivery.software_system_id,
   });
   const sharedPaths = new Set(shared.files.map((file) => file.path));
   const identifiers = buildImpactIdentifiers(change.tables, context.targetVersion.tables, storageSource);
@@ -129,10 +133,9 @@ export const runModelChangeAgent = async (client: CanonicalDataClient, run: Agen
   };
 
   for (const [index, paths] of batches.entries()) {
-    const answer = await callAgentAi<ModelChangeAnswer>(client, {
+    const answer = await callChangeEditAi<ModelChangeAnswer>(client, {
       runId: run.id,
-      purpose: 'model_change_edit',
-      configKey: MODEL_CHANGE_CONFIG_KEY,
+      batchIndex: index,
       systemPrompt,
       userMessage: buildModelChangeUserMessage({
         run,
@@ -170,10 +173,10 @@ export const runModelChangeAgent = async (client: CanonicalDataClient, run: Agen
   for (let pass = 0; pass < MAX_FIX_PASSES && leftovers.some((finding) => finding.severity === 'error'); pass += 1) {
     const errorPaths = [...new Set(leftovers.filter((finding) => finding.severity === 'error').map((finding) => finding.path.replace(/:\d+$/, '')))].filter(editable);
     if (errorPaths.length === 0) break;
-    const answer = await callAgentAi<ModelChangeAnswer>(client, {
+    const answer = await callChangeFixAi<ModelChangeAnswer>(client, {
       runId: run.id,
-      purpose: 'model_change_fix',
-      configKey: MODEL_CHANGE_CONFIG_KEY,
+      fixPass: pass + 1,
+      leftoverCount: leftovers.filter((finding) => finding.severity === 'error').length,
       systemPrompt,
       userMessage: buildModelChangeUserMessage({
         run,

@@ -6,9 +6,9 @@ import type { DataModelDeliveryKind } from '../../model/data-model-delivery';
 import type { CanonicalDataClient } from '../canonical-data-client';
 import { ProposalRequestError } from '../data-model-proposals/proposal-request-error';
 import { deliveryRolesForKind } from './config';
-import { findKindBaseline, toUpdateFrom } from './find-kind-baseline';
 import { ensureGatewayRepoLinked } from './resolve-dispatcher-plan';
 import { resolveRoleRepo } from './resolve-role-repos';
+import { resolveTargetState } from './resolve-target-state';
 import { syncChangeDeliveries } from '../data-model-changes/sync-change-deliveries';
 import { syncDeliveryPullRequest } from './sync-delivery-pull-request';
 import type { DeliveryTarget } from './types';
@@ -47,8 +47,8 @@ export const processListDataModelDeliveries = async (
     deliveryRolesForKind(kind).map(async (role) => {
       const repo = resolveRoleRepo(repos, role);
       const delivery = deliveries.find((item) => item.role === role && (!repo || item.software_system_repo_id === repo.id)) ?? null;
-      const baseline = repo ? await findKindBaseline(client, { repoId: repo.id, kind, proposal }) : null;
-      return { role, repo, delivery, update_from: toUpdateFrom(baseline) };
+      const state = repo ? await resolveTargetState(client, { repoId: repo.id, kind, proposal }) : null;
+      return { role, repo, delivery, update_from: state?.update_from ?? null, managed_by: state?.managed_by ?? null };
     }),
   );
 };

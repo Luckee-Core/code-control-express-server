@@ -1,8 +1,8 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { recordAiExchange } from '../../data/ai-exchanges';
-import { getAgentRunById, updateAgentRun } from '../../data/agent-runs';
 import { generateStructuredCompletion, getManagedAnthropicClient, getModelConfig, StructuredCompletionError } from '../ai';
 import type { CanonicalDataClient } from '../canonical-data-client';
+import { addRunUsage } from './add-run-usage';
 import { AgentRequestError } from './agent-request-error';
 
 /** Anthropic client or a clear error when AI is not configured. */
@@ -54,15 +54,12 @@ export const callAgentAi = async <T>(
         duration_ms: duration,
         ...fields,
       });
-      const run = await getAgentRunById(client, input.runId);
-      if (run) {
-        await updateAgentRun(client, input.runId, {
-          model: fields.served_by_model || config.model,
-          input_tokens: run.input_tokens + usage.input_tokens,
-          output_tokens: run.output_tokens + usage.output_tokens,
-          duration_ms: run.duration_ms + duration,
-        });
-      }
+      await addRunUsage(client, input.runId, {
+        model: fields.served_by_model || config.model,
+        input_tokens: usage.input_tokens,
+        output_tokens: usage.output_tokens,
+        duration_ms: duration,
+      });
     } catch (error) {
       console.warn('⚠️ [agent-runs] Could not record AI exchange', { runId: input.runId, error: error instanceof Error ? error.message : error });
     }

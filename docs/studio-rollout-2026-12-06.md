@@ -93,6 +93,8 @@ storage 3213, API 3214, dispatcher 3212, dispatcher web 3215 (it was 3125–3129
 
 ## 8. Live test: twitter (imported, hand-written CRUD)
 
+Set twitter up on the studio first: [studio-twitter-x-manager-setup.md](./studio-twitter-x-manager-setup.md).
+
 1. Data model tab: **Revise** (the "Fix the N convention findings" box is on), then **Approve**.
 2. **Changes → Create PRs**. Open a run: the AI calls list shows `edit · batch N` (and `fix · pass N` if a fix
    pass ran).

@@ -10,6 +10,23 @@ type RequestOptions = {
   timeoutMs?: number;
 };
 
+/**
+ * Turns undici's opaque "fetch failed" into a message naming the cause and the target origin,
+ * e.g. "fetch failed (connect ECONNREFUSED 10.0.0.28:3010) — http://10.0.0.28:3010".
+ */
+const describeFetchFailure = (error: unknown, url: string): string => {
+  const base = error instanceof Error ? error.message : 'Request failed';
+  const cause = (error as { cause?: { code?: string; message?: string } } | null)?.cause;
+  const detail = cause?.message || cause?.code;
+  let origin = url;
+  try {
+    origin = new URL(url).origin;
+  } catch {
+    // keep raw url
+  }
+  return detail ? `${base} (${detail}) — ${origin}` : `${base} — ${origin}`;
+};
+
 const fetchCanonicalEnvelope = async <T>(url: string, options: RequestOptions): Promise<T> => {
   const timeoutMs = options.timeoutMs ?? readCanonicalDataRequestTimeoutMs();
   const controller = new AbortController();
@@ -36,7 +53,7 @@ const fetchCanonicalEnvelope = async <T>(url: string, options: RequestOptions): 
       if (controller.signal.aborted) {
         throw new Error(`Request timed out after ${timeoutMs}ms`);
       }
-      throw error instanceof Error ? error : new Error('Request failed');
+      throw new Error(describeFetchFailure(error, url));
     }
 
     let json: CanonicalDataEnvelope<T>;

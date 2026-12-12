@@ -88,8 +88,8 @@ Expect 4 rows, all enabled. Restart Code Control's dispatcher, then retry **Crea
 
 ## 7. Hub ports for FLM
 
-Restart the hub, then re-run **Setup** for Feature List Manager. Imports now take Code Control's dispatcher ports:
-storage 3213, API 3214, dispatcher 3212, dispatcher web 3215 (it was 3125–3129).
+Superseded (2026-12-12): Code Control no longer assigns ports. Project dispatchers, their webs, storage and the
+API get the next free port from whoever starts them (main gateway ADR 017, storage migration 130). Skip this step.
 
 ## 8. Live test: twitter (imported, hand-written CRUD)
 
@@ -125,4 +125,4 @@ Set twitter up on the studio first: `docs/studio-setup.md` in `twitterx-manager-
   of removed tables (express ADR 015).
 - **JSONB:** an error outside `ai_ledger` tables (lint rule `jsonb_ai_ledger_only`).
 - **Dispatcher template:** CORS env, the API spawn env, and `:id` catalog routes.
-- **Hub:** imports use Code Control's dispatcher ports.
+- **Ports:** none fixed outside the hub, the gateways and the local scheduler (main gateway ADR 017).

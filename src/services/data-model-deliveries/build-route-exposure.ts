@@ -16,7 +16,7 @@ export const buildRouteExposure = async (
 ): Promise<{ path: string; sql: string; exposed: number; retired: number } | null> => {
   if (input.added.length === 0 && input.removed.length === 0) return null;
   const system = await getSoftwareSystemById(client, input.softwareSystemId);
-  if (!system?.dispatcher_port) return null;
+  if (!system?.dispatcher_delivered_at) return null;
   const projectId = dispatcherProjectId(system.name);
   const apiServiceId = `${projectId}-api`;
   const added = crudRouteEndpoints(projectId, apiServiceId, input.added);

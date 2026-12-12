@@ -28,7 +28,7 @@ POST /api/data/data-model-deliveries { proposal_id, kind, roles }   opens the up
 - **Data access belongs to the API tab:** a merged data model change records only `model` (ADR 014). The API tab then offers v(N) as an update, which also generates CRUD for new tables. Exception: repos with hand-written (imported) CRUD are `managed_by: 'change'` and never updated here (ADR 016).
 - **Gateway exposure:** the generated API routes (`GET`/`POST /api/data/{folder}`, `GET`/`PATCH`/`DELETE /api/data/{folder}/:id`, `codegen/crud-route-endpoints.ts`) are catalog rows for `{project}-api`.
   - A project's Dispatcher delivery seeds them for every table, next to the storage trio.
-  - The storage repo's API update adds `migrations/NNN_expose_api_routes_vN.sql` (`build-route-exposure`, `render-route-exposure-migration`) when tables were added or removed and the project has a dispatcher (`dispatcher_port` set): new rows `ON CONFLICT (project_id, method, path) DO UPDATE SET enabled = true`, removed tables' rows `enabled = false`, never deleted. The update summary, PR body and preview bar count the routes exposed and disabled.
+  - The storage repo's API update adds `migrations/NNN_expose_api_routes_vN.sql` (`build-route-exposure`, `render-route-exposure-migration`) when tables were added or removed and the project has a dispatcher (`dispatcher_delivered_at` set): new rows `ON CONFLICT (project_id, method, path) DO UPDATE SET enabled = true`, removed tables' rows `enabled = false`, never deleted. The update summary, PR body and preview bar count the routes exposed and disabled.
   - The project id is `dispatcherProjectId(system name)`, shared with the dispatcher plan.
 
 ## Consequences

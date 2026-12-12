@@ -89,7 +89,7 @@ export const buildPullRequestBody = (input: {
       ? [
           '### Dispatcher',
           `- Project id \`${dispatcher.project_id}\` (gate URL \`http://<studio>:3010/${dispatcher.project_id}/api/...\`)`,
-          `- Ports: dispatcher ${dispatcher.ports.dispatcher}, storage ${dispatcher.ports.storage}, API ${dispatcher.ports.api}, dispatcher web ${dispatcher.ports.web} (all 127.0.0.1)`,
+          '- Ports: none fixed. The main gateway starts the dispatcher and its web on the next free port, and the dispatcher does the same for storage and the API (all 127.0.0.1, main gateway ADR 017)',
           `- Services: \`${dispatcher.service_ids.storage}\` (\`/api/storage\`), \`${dispatcher.service_ids.api}\` (\`${dispatcher.api_path_prefix}\`); main gateway \`${dispatcher.service_ids.gateway}\``,
           `- Spawn root: \`${dispatcher.spawn_root}\``,
           `- Secrets (generated at runtime, no \`.env\` values): \`${dispatcher.secrets.main_gate}\` and \`${dispatcher.secrets.main_admin}\` (gateway → dispatcher), \`${dispatcher.secrets.storage}\` (dispatcher → storage and API)`,

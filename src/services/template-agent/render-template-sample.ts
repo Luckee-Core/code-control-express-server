@@ -48,7 +48,7 @@ export const loadSampleDataModel = async (client: CanonicalDataClient, deliveryI
   return { version: sample.version, content: sample.content, vocabulary, label: 'built-in sample data model' };
 };
 
-/** The dispatcher kind needs a project plan: a sample project with every repo named and ports set. */
+/** The dispatcher kind needs a project plan: a sample project with every repo named. */
 const SAMPLE_DISPATCHER_PLAN = buildDispatcherPlan({
   slug: 'sample-app',
   name: 'Sample App',
@@ -59,8 +59,7 @@ const SAMPLE_DISPATCHER_PLAN = buildDispatcherPlan({
     dispatcher: 'sample-app-express-dispatcher-server',
     dispatcher_web: 'sample-app-dispatcher-web',
   },
-  ports: { dispatcher: 4100, storage: 4101, api: 4102, web: 4103 },
-  portsSaved: true,
+  delivered: true,
   studioReposRoot: '/studio/repos',
 });
 

@@ -31,7 +31,7 @@ import { renderUpdateFiles } from './render-update-files';
 import { loadDeliveryInputs, type DeliveryInputs } from './load-delivery-inputs';
 import { readRepoHead } from './read-repo-render-state';
 import { renderDeliveryFiles } from './render-delivery-files';
-import { ensureGatewayRepoLinked, resolveDispatcherPlan, saveDispatcherPorts } from './resolve-dispatcher-plan';
+import { ensureGatewayRepoLinked, markDispatcherDelivered, resolveDispatcherPlan } from './resolve-dispatcher-plan';
 import { resolveRoleRepo } from './resolve-role-repos';
 import { HAND_WRITTEN_CRUD_MESSAGE, resolveTargetState } from './resolve-target-state';
 import { syncDeliveryPullRequest } from './sync-delivery-pull-request';
@@ -348,8 +348,8 @@ export const processDeliverDataModel = async (
     const plan = await resolveDispatcherPlan(client, inputs.proposal.software_system_id);
     // Every table's generated API routes are exposed too, so the PR body lists what the seed writes (ADR 015).
     inputs.dispatcher = { ...plan, endpoints: [...plan.endpoints, ...crudRouteEndpoints(plan.project_id, plan.service_ids.api, inputs.content.tables)] };
-    // Keep the ports once anything is delivered, so every repo and later deliveries agree.
-    if (inputs.dispatcher.problems.length === 0) await saveDispatcherPorts(client, inputs.proposal.software_system_id, inputs.dispatcher);
+    // Record the delivery so later API updates add route-exposure migrations for new tables.
+    if (inputs.dispatcher.problems.length === 0) await markDispatcherDelivered(client, inputs.proposal.software_system_id, inputs.dispatcher);
   }
   const roles = deliveryRolesForKind(input.kind).filter((role) => !input.roles || input.roles.includes(role));
   const onProgress = input.onProgress;

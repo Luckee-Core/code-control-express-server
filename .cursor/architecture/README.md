@@ -22,6 +22,7 @@ ADRs for the **Code Control Express Server**.
 14. [014 – Data model changes](./014-data-model-changes.md) — delivered version vs approved version → change set, deterministic migration and patched models, impact scan, one reviewed agent PR per repo.
 15. [015 – Generated code updates](./015-generated-code-updates.md) — API and page tabs on a newer version: baseline per repo and tab, render only what changes (deletes and unwiring for removed tables), diff review, confirmed PR, never auto-merged.
 16. [016 – Hand-written CRUD lineage](./016-hand-written-crud-lineage.md) — imported repos keep their CRUD (API tab managed by Data model changes), change agent edit/fix AI trios, JSONB only in AI ledger tables.
+18. [018 – Create codebase from a status update](./018-create-codebase-from-update.md) — Status Update Manager's "Create codebase": customer → project → project type (AI suggests, one trio each) → software system, preset repos under Luckee-Core, data-model draft; idempotent run that resumes on retry.
 
 ## How to use
 

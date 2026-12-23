@@ -54,6 +54,24 @@ const CONFIGS: Record<string, ModelConfig> = {
     maxTokens: 8000,
     effort: 'medium',
   },
+  /** Create codebase from an update (ADR 018), customer stage: which CRM customer the text is about. */
+  create_codebase_customer: {
+    model: DEFAULT_CLAUDE_MODEL,
+    maxTokens: 4000,
+    effort: 'low',
+  },
+  /** Create codebase from an update (ADR 018), project stage: existing software system, or a new name + description. */
+  create_codebase_project: {
+    model: DEFAULT_CLAUDE_MODEL,
+    maxTokens: 4000,
+    effort: 'low',
+  },
+  /** Create codebase from an update (ADR 018), project type stage: which setup preset. */
+  create_codebase_project_type: {
+    model: DEFAULT_CLAUDE_MODEL,
+    maxTokens: 2000,
+    effort: 'low',
+  },
   /** Template agent, pass 2: edits to codegen templates, scaffold and ADRs. */
   template_agent: {
     model: DEFAULT_CLAUDE_MODEL,

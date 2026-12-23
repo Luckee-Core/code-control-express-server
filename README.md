@@ -52,6 +52,9 @@ curl http://localhost:3010/api/health   # storage: "ok", database: "ok"
 | POST | `/api/data/ticket-builds/:id/revise`, `/:id/start` | Re-plan with feedback / approve and start one Cursor agent per repo |
 | GET, PATCH | `/api/data/ticket-build-repos` | Repos of a build (`?ticket_build_id=`) / edit one repo's plan or include toggle (`/:id`) |
 | GET | `/api/data/ticket-build-ai-exchanges` | AI ledger for a build (`?ticket_build_id=`) |
+| POST | `/api/data/create-codebase-runs/from-update` | Status Update Manager "Create codebase": `{ source, externalKey, text, sentAt?, timeZone? }` → customer, project, project type, repos, data-model draft (idempotent; 202 while still running) — [ADR 018](.cursor/architecture/018-create-codebase-from-update.md) |
+| GET | `/api/data/create-codebase-runs/:id` | One create-codebase run (stages, repos, draft) |
+| GET | `/api/data/create-codebase-runs/:id/ai-calls`, `/:id/ai-calls/:kind/:exchangeId` | Its customer / project / project type AI calls |
 
 ## Agent runs (PR → conventions → templates)
 

@@ -201,3 +201,65 @@ export const compareCommits = async (ref: GithubRepoRef, base: string, head: str
     patch: file.patch ?? null,
   }));
 };
+
+/** A commit in a compare range. */
+export type GithubCompareCommit = {
+  sha: string;
+  /** First line of the message. */
+  title: string;
+  author: string;
+  date: string | null;
+  html_url: string;
+};
+
+/**
+ * How `head` relates to `base` (GitHub compare): ahead = head descends from base, behind = base
+ * descends from head, identical, or diverged; with the commits base..head, oldest first (GitHub
+ * returns at most 250).
+ */
+export const compareCommitLog = async (
+  ref: GithubRepoRef,
+  base: string,
+  head: string,
+): Promise<{ status: 'ahead' | 'behind' | 'identical' | 'diverged'; html_url: string; commits: GithubCompareCommit[] }> => {
+  type RawCommit = {
+    sha: string;
+    html_url: string;
+    commit: { message: string; author?: { name?: string; date?: string } | null };
+    author?: { login?: string } | null;
+  };
+  const result = await requestGithub<{ status: 'ahead' | 'behind' | 'identical' | 'diverged'; html_url: string; commits?: RawCommit[] }>(
+    'GET',
+    `${repoPath(ref.owner, ref.repo)}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}?per_page=250`,
+  );
+  if (!result.ok) throw new Error(result.error);
+  return {
+    status: result.data.status,
+    html_url: result.data.html_url,
+    commits: (result.data.commits ?? []).map((commit) => ({
+      sha: commit.sha,
+      title: commit.commit.message.split('\n')[0] ?? '',
+      author: commit.author?.login ?? commit.commit.author?.name ?? '',
+      date: commit.commit.author?.date ?? null,
+      html_url: commit.html_url,
+    })),
+  };
+};
+
+/**
+ * The repo's most recently updated pull requests (open and closed) whose branch starts with
+ * `branchPrefix`, with their descriptions. Reads one page of 100.
+ */
+export const listPullRequestsByBranchPrefix = async (
+  ref: GithubRepoRef,
+  branchPrefix: string,
+): Promise<Array<GithubPullRequest & { body: string }>> => {
+  const result = await requestGithub<Array<RawPullRequest & { body?: string | null }>>(
+    'GET',
+    `${repoPath(ref.owner, ref.repo)}/pulls?state=all&sort=updated&direction=desc&per_page=100`,
+  );
+  if (!result.ok) throw new Error(result.error);
+  return result.data
+    .filter((raw) => (raw.head?.ref ?? '').startsWith(branchPrefix))
+    .map((raw) => ({ ...toPullRequest(raw), body: raw.body ?? '' }));
+};

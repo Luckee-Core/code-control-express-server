@@ -22,6 +22,7 @@ ADRs for the **Code Control Express Server**.
 14. [014 – Data model changes](./014-data-model-changes.md) — delivered version vs approved version → change set, deterministic migration and patched models, impact scan, one reviewed agent PR per repo.
 15. [015 – Generated code updates](./015-generated-code-updates.md) — API and page tabs on a newer version: baseline per repo and tab, render only what changes (deletes and unwiring for removed tables), diff review, confirmed PR, never auto-merged.
 16. [016 – Hand-written CRUD lineage](./016-hand-written-crud-lineage.md) — imported repos keep their CRUD (API tab managed by Data model changes), change agent edit/fix AI trios, JSONB only in AI ledger tables.
+17. [017 – Template updates](./017-template-updates.md) — re-render each delivered kind at its recorded template commit and at the template head; apply only files the repo never edited, report the rest; one reviewed PR per repo; merged PRs move the delivery's template_sha.
 
 ## How to use
 

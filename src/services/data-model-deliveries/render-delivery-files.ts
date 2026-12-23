@@ -1,10 +1,30 @@
 import type { DataModelDeliveryKind } from '../../model/data-model-delivery';
 import type { CanonicalDataClient } from '../canonical-data-client';
 import type { DataModelProposalContent } from '../../model/data-model-proposal';
-import { crudRouteEndpoints, renderForRepo, type CodegenRole, type CodegenVocabulary, type RenderForRepoResult, type TemplatePin } from '../codegen';
+import { crudRouteEndpoints, renderForRepo, type CodegenRole, type CodegenVocabulary, type DispatcherPlan, type RenderForRepoResult, type TemplatePin } from '../codegen';
 import type { DeliveryInputs } from './load-delivery-inputs';
 import type { RepoHead } from './read-repo-render-state';
 import { resolveDispatcherPlan } from './resolve-dispatcher-plan';
+
+/**
+ * The dispatcher plan a dispatcher-kind render gets (null for other kinds), resolved once per inputs.
+ * It exposes the storage trio plus every table's generated API routes (express ADR 015).
+ */
+export const resolveDeliveryDispatcher = async (
+  client: CanonicalDataClient,
+  kind: DataModelDeliveryKind,
+  inputs: DeliveryInputs,
+): Promise<DispatcherPlan | null> => {
+  if (kind !== 'dispatcher') return null;
+  if (!inputs.dispatcher) inputs.dispatcher = await resolveDispatcherPlan(client, inputs.proposal.software_system_id);
+  return {
+    ...inputs.dispatcher,
+    endpoints: [
+      ...inputs.dispatcher.endpoints.filter((endpoint) => !endpoint.path.startsWith('/api/data/')),
+      ...crudRouteEndpoints(inputs.dispatcher.project_id, inputs.dispatcher.service_ids.api, inputs.content.tables),
+    ],
+  };
+};
 
 /**
  * Renders one delivery kind for one role against the repo's default branch with the role's
@@ -25,9 +45,6 @@ export const renderDeliveryFiles = async (input: {
   if (input.kind === 'change') {
     throw new Error('Change deliveries are not rendered from templates (data-model-changes builds their files)');
   }
-  if (input.kind === 'dispatcher' && !input.inputs.dispatcher) {
-    input.inputs.dispatcher = await resolveDispatcherPlan(input.client, input.inputs.proposal.software_system_id);
-  }
   return renderForRepo({
     client: input.client,
     kind: input.kind,
@@ -39,17 +56,7 @@ export const renderDeliveryFiles = async (input: {
     head: { ref: input.head.ref, base_sha: input.head.base_sha },
     template: input.template,
     app: input.inputs.app,
-    // The dispatcher exposes the storage trio plus every table's generated API routes (express ADR 015).
-    dispatcher:
-      input.kind === 'dispatcher' && input.inputs.dispatcher
-        ? {
-            ...input.inputs.dispatcher,
-            endpoints: [
-              ...input.inputs.dispatcher.endpoints.filter((endpoint) => !endpoint.path.startsWith('/api/data/')),
-              ...crudRouteEndpoints(input.inputs.dispatcher.project_id, input.inputs.dispatcher.service_ids.api, input.inputs.content.tables),
-            ],
-          }
-        : null,
+    dispatcher: await resolveDeliveryDispatcher(input.client, input.kind, input.inputs),
     baseline: input.baseline,
   });
 };

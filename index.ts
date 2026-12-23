@@ -37,6 +37,7 @@ import { createTicketBuildReposRouter } from './src/services/ticket-build-repos'
 import { createTicketBuildAiExchangesRouter } from './src/services/ticket-build-ai-exchanges';
 import { createTicketBuildCodePlansRouter } from './src/services/ticket-build-code-plans';
 import { createSystemBuildRunsRouter } from './src/services/system-build-runs';
+import { createCreateCodebaseRunsRouter } from './src/services/create-codebase-runs';
 import { createAgentRunsRouter, startAgentWorker } from './src/services/agent-runs';
 app.use('/api/crm', createCrmProxyRouter());
 app.use('/api/data/conventions', createConventionsRouter());
@@ -49,6 +50,7 @@ app.use('/api/data/ticket-build-repos', createTicketBuildReposRouter());
 app.use('/api/data/ticket-build-ai-exchanges', createTicketBuildAiExchangesRouter());
 app.use('/api/data/ticket-build-code-plans', createTicketBuildCodePlansRouter());
 app.use('/api/data/system-build-runs', createSystemBuildRunsRouter());
+app.use('/api/data/create-codebase-runs', createCreateCodebaseRunsRouter());
 app.use('/api/data/agent-runs', createAgentRunsRouter());
 startAgentWorker();
 app.use('/api/data/software-systems/:id/software-system-setup', createSoftwareSystemSetupRouter());

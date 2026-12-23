@@ -7,13 +7,15 @@ export {
   closePullRequest,
   commentOnPullRequest,
   commitFilesToBranch,
+  compareCommitLog,
   compareCommits,
   createPullRequest,
   deleteBranch,
   findOpenPullRequest,
   getPullRequest,
+  listPullRequestsByBranchPrefix,
   mergePullRequest,
 } from './pull-requests';
-export type { GithubCompareFile, GithubPullRequest } from './pull-requests';
+export type { GithubCompareCommit, GithubCompareFile, GithubPullRequest } from './pull-requests';
 export { getPullRequestBody, updatePullRequestBody } from './update-pull-request-body';
 export { commitFileToSideBranch } from './commit-file-to-side-branch';

@@ -1,0 +1,1 @@
+export { createTemplateUpdatesRouter } from './router';

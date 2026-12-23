@@ -38,6 +38,7 @@ import { createTicketBuildAiExchangesRouter } from './src/services/ticket-build-
 import { createTicketBuildCodePlansRouter } from './src/services/ticket-build-code-plans';
 import { createSystemBuildRunsRouter } from './src/services/system-build-runs';
 import { createAgentRunsRouter, startAgentWorker } from './src/services/agent-runs';
+import { createTemplateUpdatesRouter } from './src/services/template-updates';
 app.use('/api/crm', createCrmProxyRouter());
 app.use('/api/data/conventions', createConventionsRouter());
 app.use('/api/data/data-model-proposals', createDataModelProposalsRouter());
@@ -50,6 +51,7 @@ app.use('/api/data/ticket-build-ai-exchanges', createTicketBuildAiExchangesRoute
 app.use('/api/data/ticket-build-code-plans', createTicketBuildCodePlansRouter());
 app.use('/api/data/system-build-runs', createSystemBuildRunsRouter());
 app.use('/api/data/agent-runs', createAgentRunsRouter());
+app.use('/api/data/template-updates', createTemplateUpdatesRouter());
 startAgentWorker();
 app.use('/api/data/software-systems/:id/software-system-setup', createSoftwareSystemSetupRouter());
 app.use('/api/data/software-systems', createSoftwareSystemsRouter());

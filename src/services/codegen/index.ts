@@ -9,6 +9,8 @@ export type { ListColumn, ListColumnKind, TableListView } from './table-list-vie
 export type { DetailReference, DetailTab, TableDetailView } from './table-detail-view';
 export { renderWithTemplates, renderMergePaths, renderPreviewHtml, CodegenTemplateError } from './engine/render-with-templates';
 export type { EngineRenderedFile, EngineRenderResult } from './engine/render-with-templates';
+export { renderTemplateContents } from './engine/render-template-contents';
+export type { TemplateContentFile, TemplateContents } from './engine/render-template-contents';
 export { loadTemplateSource, loadTemplateSourceFromDirectory } from './engine/load-template-source';
 export { renderForRepo, resolveTemplatePin, readCodegenRepoState } from './engine/render-for-repo';
 export type { RenderForRepoResult, TargetRepoHead, TemplatePin } from './engine/render-for-repo';

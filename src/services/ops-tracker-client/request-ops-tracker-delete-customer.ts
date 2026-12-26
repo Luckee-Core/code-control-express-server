@@ -1,14 +1,16 @@
-import { describeOpsTrackerGatewayConfigGap, readOpsTrackerGatewayConfig } from './config';
+import { describeOpsTrackerExpressGatewayConfigGap, readOpsTrackerExpressGatewayConfig } from './config';
 import { buildOpsTrackerGatewayUrl } from './build-ops-tracker-gateway-url';
 import { fetchOpsTrackerGatewayEnvelope } from './fetch-ops-tracker-gateway-envelope';
-import { requestOpsTrackerInvoke } from './request-ops-tracker-invoke';
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** The gateway may have to start My Ops Tracker first. */
+const TIMEOUT_MS = 30_000;
+
 /**
- * Deletes a CRM customer via my-ops Express DELETE /api/data/customers/:id (gateway),
- * falling back to storage invoke when the express route is unavailable.
+ * Deletes a CRM customer through My Ops Tracker's API (DELETE /api/data/customers/:id) and the
+ * express gateway. There is no fallback to its storage: only its own API may write there.
  */
 export const requestOpsTrackerDeleteCustomer = async (
   customerId: string,
@@ -17,44 +19,20 @@ export const requestOpsTrackerDeleteCustomer = async (
     return { success: false, error: 'Invalid customer id', status: 400 };
   }
 
-  const config = readOpsTrackerGatewayConfig();
+  const config = readOpsTrackerExpressGatewayConfig();
   if (!config) {
-    const gap = describeOpsTrackerGatewayConfigGap();
     return {
       success: false,
-      error: gap ?? 'CRM gateway not configured',
+      error: describeOpsTrackerExpressGatewayConfigGap() ?? 'Express gateway not configured',
       status: 503,
     };
   }
 
-  const expressUrl = buildOpsTrackerGatewayUrl(config, `/api/data/customers/${customerId}`);
-  const expressResult = await fetchOpsTrackerGatewayEnvelope<void>(config, expressUrl, {
-    method: 'DELETE',
-  });
-
-  if (expressResult.ok) {
+  const url = buildOpsTrackerGatewayUrl(config, `/api/data/customers/${customerId}`);
+  const result = await fetchOpsTrackerGatewayEnvelope<void>(config, url, { method: 'DELETE', timeoutMs: TIMEOUT_MS });
+  if (result.ok) {
     return { success: true };
   }
-
-  const expressStatus = expressResult.httpStatus;
-  const tryInvoke =
-    expressStatus === 404 ||
-    expressStatus === 502 ||
-    expressStatus === 503 ||
-    expressResult.error.includes('non-JSON') ||
-    expressResult.error.startsWith('Internal Server');
-
-  if (!tryInvoke) {
-    return {
-      success: false,
-      error: expressResult.error,
-      status: expressStatus >= 400 && expressStatus < 600 ? expressStatus : 502,
-    };
-  }
-
-  const invokeResult = await requestOpsTrackerInvoke<void>(config, 'deleteCustomer', [customerId]);
-  if (!invokeResult.success) {
-    return invokeResult;
-  }
-  return { success: true };
+  const { error, httpStatus } = result;
+  return { success: false, error, status: httpStatus >= 400 && httpStatus < 600 ? httpStatus : 502 };
 };

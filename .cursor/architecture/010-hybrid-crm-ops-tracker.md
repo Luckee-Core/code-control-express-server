@@ -13,6 +13,14 @@ Express GET /api/crm/*  →  MAIN_GATEWAY_URL / OPS_TRACKER_GATEWAY_PROJECT_ID /
 
 Gate auth uses the **main** dispatcher secret (`DISPATCHER_GATE_SECRET`).
 
+**Deleting a customer** is a call to My Ops Tracker's API, so it goes through the **express gateway** (:3115, app-to-app traffic), with no fallback to its storage:
+
+```
+Express DELETE /api/crm/customers/:id  →  EXPRESS_GATEWAY_URL / my-ops-tracker /api/data/customers/:id
+```
+
+It needs `EXPRESS_GATEWAY_URL` and `EXPRESS_GATEWAY_GATE_SECRET`, and the route flagged app-to-app in My Ops (storage migration 042). The reads above still use the main gateway.
+
 ## Dual gateway project ids on one express process
 
 | Concern | Env project id | Typical paths |
@@ -39,4 +47,4 @@ OPS_TRACKER_GATEWAY_PROJECT_ID=my-ops-tracker
 
 `src/services/ops-tracker-client/` — config, URL builder, gateway fetch, path parser, `requestOpsTracker`, startup `initializeOpsTrackerGatewayClient()` in `index.ts`.
 
-Call sites: `crm-proxy/routes/proxy-get-handler.ts`.
+Call sites: `crm-proxy/routes/proxy-get-handler.ts`, `crm-proxy/routes/proxy-delete-handler.ts`.

@@ -70,3 +70,25 @@ export const readOpsTrackerGatewayConfig = (): OpsTrackerGatewayConfig | null =>
     gateSecret,
   };
 };
+
+export const describeOpsTrackerExpressGatewayConfigGap = (): string | null => {
+  const missing = ['EXPRESS_GATEWAY_URL', 'EXPRESS_GATEWAY_GATE_SECRET'].filter((key) => !process.env[key]?.trim());
+  return missing.length > 0 ? `My Ops Tracker API — set ${missing.join(', ')} in code-control-express-server/.env` : null;
+};
+
+/**
+ * My Ops Tracker is another app, so its API is reached through the **express gateway** (:3115,
+ * app-to-app traffic), not the main gateway. Null when the URL or gate secret is missing.
+ */
+export const readOpsTrackerExpressGatewayConfig = (): OpsTrackerGatewayConfig | null => {
+  const gatewayUrl = process.env.EXPRESS_GATEWAY_URL?.trim();
+  const gateSecret = process.env.EXPRESS_GATEWAY_GATE_SECRET?.trim();
+  if (!gatewayUrl || !gateSecret) {
+    return null;
+  }
+  return {
+    gatewayUrl: normalizeBaseUrl(gatewayUrl),
+    gatewayProjectId: readOpsTrackerGatewayProjectId(),
+    gateSecret,
+  };
+};

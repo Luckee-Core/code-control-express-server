@@ -4,7 +4,7 @@ import { requestOpsTrackerDeleteCustomer } from '../../ops-tracker-client/reques
 const CUSTOMER_PATH =
   /^\/customers\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
-/** Forwards DELETE /customers/:id to my-ops storage invoke (deleteCustomer). */
+/** Forwards DELETE /customers/:id to My Ops Tracker's API through the express gateway. */
 export const proxyDeleteHandler = async (req: Request, res: Response): Promise<void> => {
   console.log('📥 [crm-proxy] proxyDeleteHandler');
   const rawParam = req.params.customerId;

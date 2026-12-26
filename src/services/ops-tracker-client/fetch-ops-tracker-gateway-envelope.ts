@@ -8,7 +8,7 @@ type FetchGatewayOptions = {
 };
 
 /**
- * Fetches JSON envelope from main gateway with gate auth.
+ * Fetches JSON envelope from the main or express gateway with gate auth.
  */
 export const fetchOpsTrackerGatewayEnvelope = async <T>(
   config: OpsTrackerGatewayConfig,

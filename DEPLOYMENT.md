@@ -24,6 +24,7 @@ Browser ──► code-control (Next) ──► code-control-express-server ─�
 | Studio Hub (local storage) | `CODE_CONTROL_STORAGE_URL=http://127.0.0.1:3080`, `CODE_CONTROL_STORAGE_SECRET` (= storage `STORAGE_DISPATCHER_SECRET`) |
 | Laptop → studio gateway | `MAIN_GATEWAY_URL=http://<STUDIO>:3010`, `DISPATCHER_GATE_SECRET` (no storage secret on laptop) |
 | CRM (My Ops customers) | `MAIN_GATEWAY_URL`, `DISPATCHER_GATE_SECRET`, `OPS_TRACKER_GATEWAY_PROJECT_ID=my-ops-tracker` — required for `/api/crm/*` even when Code Control storage uses direct mode |
+| Delete a My Ops customer | `EXPRESS_GATEWAY_URL` (studio `http://127.0.0.1:3115`, laptop `http://<STUDIO>:3115`), `EXPRESS_GATEWAY_GATE_SECRET`. My Ops storage migration `042` must be applied first |
 
 ## CRM (My Ops Tracker via main gateway)
 
